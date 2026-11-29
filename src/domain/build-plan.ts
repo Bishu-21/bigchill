@@ -16,9 +16,14 @@ export function buildPlan(input: PlanInput, forecast: Forecast): Plan {
   const usable = forecastUse(input, forecast) === "fresh";
   const routines = planRoutines(input, forecast, hours);
   const actions: Action[] = [...routines.actions];
-  if (allFeasibleHoursPoor(usable, routines.feasibleHours, hours.usAqi)) actions.push(poorFlag(input.audience));
+  if (allFeasibleHoursPoor(usable, routines.feasibleHours, hours.usAqi))
+    actions.push(poorFlag(input.audience));
   actions.push(...selectIndoorActions(input));
-  const trip = selectTrip(input, { usable, feasibleHours: routines.feasibleHours, usAqi: hours.usAqi });
+  const trip = selectTrip(input, {
+    usable,
+    feasibleHours: routines.feasibleHours,
+    usAqi: hours.usAqi,
+  });
   if (trip) actions.push(trip);
   return { actions };
 }
@@ -31,6 +36,7 @@ function poorFlag(audience: PlanInput["audience"]): Action {
     impact: { description: POOR_TEXT },
     reasons: [{ id: "all-hours-poor", text: POOR_TEXT }],
     selectedReasonId: "all-hours-poor",
-    sources: audience === "school" ? [AQI_BASICS, SCHOOL_ACTIVITY] : [AQI_BASICS],
+    sources:
+      audience === "school" ? [AQI_BASICS, SCHOOL_ACTIVITY] : [AQI_BASICS],
   };
 }

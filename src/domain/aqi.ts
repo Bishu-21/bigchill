@@ -48,6 +48,13 @@ export function activeTravelAllowed(
 }
 
 export function declaresOutdoorSafe(text: string): boolean {
-  const stripped = text.replace(/not a statement that outdoor activity is safe/gi, "");
-  return /\bsafe to\b/i.test(stripped) || /\bactivity is safe\b/i.test(stripped) || /\bit is safe\b/i.test(stripped);
+  const stripped = text.replace(
+    /not a statement that outdoor activity is safe/gi,
+    "",
+  );
+  return (
+    /\bsafe to\b/i.test(stripped) ||
+    /\bactivity is safe\b/i.test(stripped) ||
+    /\bit is safe\b/i.test(stripped)
+  );
 }

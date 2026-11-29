@@ -1,6 +1,11 @@
 import type { RuleId } from "./decision-table";
 import type { SourceLink } from "./sources";
-import { AIR_CLEANERS, CLEAN_ROOM, INDOOR_PM, SCHOOL_ACTIVITY } from "./sources";
+import {
+  AIR_CLEANERS,
+  CLEAN_ROOM,
+  INDOOR_PM,
+  SCHOOL_ACTIVITY,
+} from "./sources";
 
 export interface CatalogEntry {
   id: string;

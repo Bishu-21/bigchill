@@ -1,5 +1,4 @@
 import { buildPlan } from "../../../src/domain/build-plan";
-import { delhiSampleForecast } from "../../../src/fixtures/delhi-sample";
 import { getForecast } from "../../../src/server/forecast";
 import { prioritize } from "../../../src/server/generation";
 import { readInput } from "../../../src/server/input";
@@ -18,14 +17,10 @@ export async function POST(request: Request) {
     );
   }
   try {
-    const { input, mode } = payload;
-    const forecast =
-      mode === "sample" ? delhiSampleForecast : await getForecast(input.city);
+    const { input } = payload;
+    const forecast = await getForecast(input.city);
     const plan = buildPlan(input, forecast);
-    const result =
-      mode === "sample"
-        ? { plan, generation: "rules" as const }
-        : await prioritize(plan, input);
+    const result = await prioritize(plan, input);
     return Response.json({ forecast, ...result }, { headers });
   } catch {
     return Response.json(

@@ -14,7 +14,10 @@ export function selectIndoorActions(input: PlanInput): Action[] {
         : "indoor-close-windows";
   const actions = [
     toAction(primary, budgetSentence(budget, primary)),
-    toAction("indoor-avoid-smoke", budgetSentence(budget, "indoor-avoid-smoke")),
+    toAction(
+      "indoor-avoid-smoke",
+      budgetSentence(budget, "indoor-avoid-smoke"),
+    ),
   ];
   const purchase = catalogEntry("indoor-consider-purifier");
   if (!hasPurifier && budget >= purchase.minimumBudgetInr) {
@@ -46,11 +49,13 @@ function budgetSentence(budget: number, id: string): string {
   if (id === "indoor-consider-purifier") {
     return `The equipment budget is ${budget} INR, which is above zero.`;
   }
-  if (budget === 0) return "The equipment budget is 0 INR, so this plan does not suggest a purchase.";
+  if (budget === 0)
+    return "The equipment budget is 0 INR, so this plan does not suggest a purchase.";
   return "This step does not require a purchase.";
 }
 
 function finiteBudget(value: number): number {
-  if (typeof value !== "number" || !Number.isFinite(value) || value < 0) return 0;
+  if (typeof value !== "number" || !Number.isFinite(value) || value < 0)
+    return 0;
   return value;
 }

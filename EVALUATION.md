@@ -42,7 +42,7 @@ Tests: `tests/server.test.ts` (one upstream call for two concurrent reads). Meas
 
 ## Testing (low)
 
-`npm test` runs Vitest. Latest local run: **52 passed, 11 files**, Vitest 4.1.12. Covered cases include the Delhi fixture, a locked errand, zero versus null, local midnight, overlapping commitments, partial hours, ties, missing equipment, missing transport, stale and unavailable forecasts, request size, unknown city, rate limit, hidden provider errors, quota failure, and rejected model selections.
+`npm test` runs Vitest. Latest local run: **57 passed, 13 files**, Vitest 4.1.12. Covered cases include the Delhi fixture, a locked errand, zero versus null, local midnight, overlapping commitments, partial hours, ties, missing equipment, missing transport, stale and unavailable forecasts, request size, unknown city, rate limit, hidden provider errors, quota failure, and rejected model selections.
 
 `npm run test:e2e` runs Playwright for the sample journey, the locked grocery trip, axe on the results view, a 320 px school print view, and keyboard activation with a 200% zoom reflow. CI runs lint, format, typecheck, unit tests, the production build, and Playwright (`.github/workflows/ci.yml`).
 

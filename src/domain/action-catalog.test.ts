@@ -3,7 +3,9 @@ import { INDOOR_CATALOG } from "./action-catalog";
 
 describe("indoor action catalog", () => {
   it("keeps a public source, the conditions, and no invented measurement", () => {
-    const zeroCost = INDOOR_CATALOG.filter((entry) => entry.minimumBudgetInr === 0 && entry.requires.length === 0);
+    const zeroCost = INDOOR_CATALOG.filter(
+      (entry) => entry.minimumBudgetInr === 0 && entry.requires.length === 0,
+    );
     expect(zeroCost.map((entry) => entry.id)).toEqual([
       "indoor-close-windows",
       "indoor-school-indoors",
@@ -21,8 +23,13 @@ describe("indoor action catalog", () => {
   });
 
   it("does not enable a purifier step without that equipment", () => {
-    const purifier = INDOOR_CATALOG.find((entry) => entry.id === "indoor-use-purifier");
+    const purifier = INDOOR_CATALOG.find(
+      (entry) => entry.id === "indoor-use-purifier",
+    );
     expect(purifier?.requires).toEqual(["purifier"]);
-    expect(INDOOR_CATALOG.find((entry) => entry.id === "indoor-consider-purifier")?.minimumBudgetInr).toBeGreaterThan(0);
+    expect(
+      INDOOR_CATALOG.find((entry) => entry.id === "indoor-consider-purifier")
+        ?.minimumBudgetInr,
+    ).toBeGreaterThan(0);
   });
 });

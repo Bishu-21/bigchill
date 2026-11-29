@@ -22,13 +22,10 @@ test("family changes a fixed constraint and school opens its advisory through th
   );
   await page.goto("/");
   const first = await resultAfter(page, () =>
-    page.locator("#mode-select").selectOption("sample"),
+    page.getByRole("button", { name: /generate plan/i }).click(),
   );
-  expect(
-    first.plan.actions.some(
-      (a) => a.impact.unit === "µg/m³" && a.impact.value === 30,
-    ),
-  ).toBe(true);
+  expect(first.forecast.provenance).toBe("open-meteo");
+  expect(first.plan.actions.length).toBeGreaterThan(0);
   await page.locator("#lock-groceries").check();
   const locked = await resultAfter(page, () =>
     page.getByRole("button", { name: /regenerate plan/i }).click(),

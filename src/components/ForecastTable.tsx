@@ -11,13 +11,13 @@ import {
 } from "./aqi";
 
 const SEVERITY_CLASS: Record<AqiSeverity, string> = {
-  good: styles.aqiGood,
-  moderate: styles.aqiModerate,
-  sensitive: styles.aqiSensitive,
-  unhealthy: styles.aqiUnhealthy,
-  veryUnhealthy: styles.aqiVeryUnhealthy,
-  hazardous: styles.aqiHazardous,
-  unavailable: styles.aqiUnavailable,
+  good: styles.aqiGood ?? "",
+  moderate: styles.aqiModerate ?? "",
+  sensitive: styles.aqiSensitive ?? "",
+  unhealthy: styles.aqiUnhealthy ?? "",
+  veryUnhealthy: styles.aqiVeryUnhealthy ?? "",
+  hazardous: styles.aqiHazardous ?? "",
+  unavailable: styles.aqiUnavailable ?? "",
 };
 
 export function ForecastTable({ forecast }: { forecast: Forecast | null }) {
@@ -29,14 +29,17 @@ export function ForecastTable({ forecast }: { forecast: Forecast | null }) {
         Hourly outdoor forecast · {formatCityName(forecast.city)}
       </h2>
 
-      <p className={styles.subtitle} style={{ marginBottom: "0.75rem" }}>
-        Timezone: {forecast.timezone} · Source: {forecast.attribution} · Retrieved:{" "}
-        {formatRetrievedAt(forecast.retrievedAt)}. Values are modeled regional outdoor conditions;
-        US AQI is shown explicitly alongside PM2.5 (µg/m³).
+      <p className={`${styles.subtitle} ${styles.gapAfter}`}>
+        Timezone: {forecast.timezone} · Source: {forecast.attribution} ·
+        Retrieved: {formatRetrievedAt(forecast.retrievedAt)}. Values are modeled
+        regional outdoor conditions; US AQI is shown explicitly alongside PM2.5
+        (µg/m³).
       </p>
 
       {forecast.hours.length === 0 ? (
-        <p className={styles.reasonText}>No hourly forecast rows are currently available.</p>
+        <p className={styles.reasonText}>
+          No hourly forecast rows are currently available.
+        </p>
       ) : (
         <div className={styles.tableWrap}>
           <table className={styles.table}>
@@ -55,10 +58,20 @@ export function ForecastTable({ forecast }: { forecast: Forecast | null }) {
                 return (
                   <tr key={hour.time}>
                     <td>{formatTime(hour.time)}</td>
-                    <td>{hour.pm25 !== null ? `${hour.pm25} µg/m³` : "Unavailable"}</td>
-                    <td>{hour.usAqi !== null ? `${hour.usAqi} US AQI` : "Unavailable"}</td>
                     <td>
-                      <span className={`${styles.aqiBadge} ${SEVERITY_CLASS[severity]}`}>
+                      {hour.pm25 !== null
+                        ? `${hour.pm25} µg/m³`
+                        : "Unavailable"}
+                    </td>
+                    <td>
+                      {hour.usAqi !== null
+                        ? `${hour.usAqi} US AQI`
+                        : "Unavailable"}
+                    </td>
+                    <td>
+                      <span
+                        className={`${styles.aqiBadge} ${SEVERITY_CLASS[severity]}`}
+                      >
                         {category}
                       </span>
                     </td>
@@ -72,4 +85,3 @@ export function ForecastTable({ forecast }: { forecast: Forecast | null }) {
     </section>
   );
 }
-

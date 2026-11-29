@@ -1,27 +1,21 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import type {
-  City,
-  Forecast,
-  Plan,
-  PlanInput,
-  PlanResponse,
-} from "@/src/domain/types";
-import {
-  delhiSampleForecast,
-  delhiSampleInput,
-} from "@/src/fixtures/delhi-sample";
+import type { City, Forecast, Plan, PlanInput } from "@/src/domain/types";
+import { delhiSampleInput } from "@/src/fixtures/delhi-sample";
 import { buildPresetInput, cloneInput, formatCityName } from "./aqi";
+import {
+  errorMessage,
+  fetchCityForecast,
+  parsePlanResponse,
+  unavailableForecast,
+} from "./forecastClient";
 import { dateLiveRoutines } from "./livePlanningDate";
-import { buildSampleFallbackPlan } from "./sampleFallback";
-import { type PlanMode } from "./PlannerControls";
 
 import { planResponseError } from "./planResponseError";
 
 export function usePlanner() {
   const [input, setInput] = useState<PlanInput>(() =>
-    cloneInput(delhiSampleInput),
+    dateLiveRoutines(cloneInput(delhiSampleInput)),
   );
-  const [mode, setMode] = useState<PlanMode>("live");
   const [forecast, setForecast] = useState<Forecast | null>(null);
   const [plan, setPlan] = useState<Plan | null>(null);
   const [generation, setGeneration] = useState<"ai" | "rules" | null>(null);
@@ -29,7 +23,7 @@ export function usePlanner() {
     useState<PlanInput | null>(null);
   const [isDirty, setIsDirty] = useState(false);
 
-  const [isLoadingForecast, setIsLoadingForecast] = useState(false);
+  const [isLoadingForecast, setIsLoadingForecast] = useState(true);
   const [isGenerating, setIsGenerating] = useState(false);
   const [forecastError, setForecastError] = useState<string | null>(null);
   const [planError, setPlanError] = useState<string | null>(null);
@@ -40,150 +34,86 @@ export function usePlanner() {
   const forecastAbortRef = useRef<AbortController | null>(null);
   const planSeqRef = useRef(0);
   const planAbortRef = useRef<AbortController | null>(null);
+  const editSeqRef = useRef(0);
 
-  const fetchLiveForecast = useCallback(
-    async (city: City, showLoading = true) => {
-      const seq = ++forecastSeqRef.current;
-      forecastAbortRef.current?.abort();
-      const controller = new AbortController();
-      forecastAbortRef.current = controller;
-
-      if (showLoading) {
-        setIsLoadingForecast(true);
-        setForecastError(null);
-      }
-
-      try {
-        const res = await fetch(
-          `/api/forecast?city=${encodeURIComponent(city)}`,
-          {
-            signal: controller.signal,
-          },
-        );
-        if (!res.ok) {
-          throw new Error(`Forecast request failed (${res.status}).`);
-        }
-        const data = (await res.json()) as Forecast;
-        if (seq !== forecastSeqRef.current) return;
+  const settleForecast = useCallback((city: City, signal?: AbortSignal) => {
+    const seq = ++forecastSeqRef.current;
+    forecastAbortRef.current?.abort();
+    const controller = new AbortController();
+    forecastAbortRef.current = controller;
+    signal?.addEventListener("abort", () => controller.abort(), { once: true });
+    return fetchCityForecast(city, controller.signal).then(
+      (data) => {
+        if (controller.signal.aborted || seq !== forecastSeqRef.current) return;
         setForecast(data);
         setIsLoadingForecast(false);
         setForecastError(null);
         setAnnouncement(`Loaded ${formatCityName(city)} forecast.`);
-      } catch (err) {
+      },
+      (err: unknown) => {
         if (controller.signal.aborted || seq !== forecastSeqRef.current) return;
-        const message =
-          err instanceof Error ? err.message : "Could not load live forecast.";
+        const message = errorMessage(err, "Could not load live forecast.");
         setIsLoadingForecast(false);
         setForecastError(message);
-        setForecast({
-          city,
-          timezone: "Asia/Kolkata",
-          provenance: "open-meteo",
-          freshness: "unavailable",
-          retrievedAt: null,
-          attribution: "Open-Meteo Air Quality API",
-          hours: [],
-        });
+        setForecast(unavailableForecast(city));
         setAnnouncement(
           `Forecast unavailable for ${formatCityName(city)}. ${message}`,
         );
-      }
+      },
+    );
+  }, []);
+
+  const fetchLiveForecast = useCallback(
+    (city: City) => {
+      setIsLoadingForecast(true);
+      setForecastError(null);
+      return settleForecast(city);
     },
-    [],
+    [settleForecast],
   );
 
   useEffect(() => {
-    if (mode !== "live") return;
     const controller = new AbortController();
-    const seq = ++forecastSeqRef.current;
-    forecastAbortRef.current?.abort();
-    forecastAbortRef.current = controller;
+    void settleForecast(input.city, controller.signal);
+    return () => controller.abort();
+  }, [input.city, settleForecast]);
 
-    fetch(`/api/forecast?city=${encodeURIComponent(input.city)}`, {
-      signal: controller.signal,
-    })
-      .then(async (res) => {
-        if (!res.ok) {
-          throw new Error(`Forecast request failed (${res.status}).`);
-        }
-        return (await res.json()) as Forecast;
-      })
-      .then((data) => {
-        if (controller.signal.aborted || seq !== forecastSeqRef.current) return;
-        setForecast(data);
-        setIsLoadingForecast(false);
-        setForecastError(null);
-        setAnnouncement(`Loaded ${formatCityName(input.city)} forecast.`);
-      })
-      .catch((err) => {
-        if (controller.signal.aborted || seq !== forecastSeqRef.current) return;
-        const message =
-          err instanceof Error ? err.message : "Could not load live forecast.";
-        setIsLoadingForecast(false);
-        setForecastError(message);
-        setForecast({
-          city: input.city,
-          timezone: "Asia/Kolkata",
-          provenance: "open-meteo",
-          freshness: "unavailable",
-          retrievedAt: null,
-          attribution: "Open-Meteo Air Quality API",
-          hours: [],
-        });
-        setAnnouncement(
-          `Forecast unavailable for ${formatCityName(input.city)}. ${message}`,
-        );
-      });
-
-    return () => {
-      controller.abort();
-    };
-  }, [mode, input.city]);
-
-  const generatePlan = useCallback(async (draft: PlanInput, mode: PlanMode) => {
+  const generatePlan = useCallback(async (draft: PlanInput) => {
     const seq = ++planSeqRef.current;
     planAbortRef.current?.abort();
     const controller = new AbortController();
     planAbortRef.current = controller;
 
+    const seenEdit = editSeqRef.current;
     setIsGenerating(true);
     setPlanError(null);
     setAnnouncement("Generating plan...");
 
     try {
-      const input = mode === "live" ? dateLiveRoutines(draft) : draft;
+      const planned = dateLiveRoutines(draft);
       const res = await fetch("/api/plan", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ input, mode: mode }),
+        body: JSON.stringify({ input: planned, mode: "live" }),
         signal: controller.signal,
       });
 
-      const usedSampleFallback = res.status === 404 && mode === "sample";
-      if (!usedSampleFallback && !res.ok) {
-        throw await planResponseError(res);
-      }
-
-      const data = usedSampleFallback
-        ? buildSampleFallbackPlan(draft, delhiSampleForecast)
-        : ((await res.json()) as PlanResponse);
+      if (!res.ok) throw await planResponseError(res);
+      const data = parsePlanResponse(await res.json());
       if (seq !== planSeqRef.current) return;
 
       setForecast(data.forecast);
       setPlan(data.plan);
       setGeneration(data.generation);
-      setLastGeneratedInput(cloneInput(input));
-      setIsDirty(false);
+      setLastGeneratedInput(cloneInput(planned));
+      if (editSeqRef.current === seenEdit) setIsDirty(false);
       setIsGenerating(false);
       setAnnouncement(
-        usedSampleFallback
-          ? "Sample day plan updated using rules-based planner."
-          : `Plan updated (${data.generation === "ai" ? "AI-assisted" : "Rules-based"}) for ${formatCityName(data.forecast.city)}.`,
+        `Plan updated (${data.generation === "ai" ? "AI-assisted" : "Rules-based"}) for ${formatCityName(data.forecast.city)}.`,
       );
     } catch (err) {
       if (controller.signal.aborted || seq !== planSeqRef.current) return;
-      const message =
-        err instanceof Error ? err.message : "Could not generate plan.";
+      const message = errorMessage(err, "Could not generate plan.");
       setIsGenerating(false);
       setPlanError(message);
       setAnnouncement(`Plan generation failed: ${message}`);
@@ -191,6 +121,7 @@ export function usePlanner() {
   }, []);
 
   const markDirty = useCallback(() => {
+    editSeqRef.current += 1;
     if (plan !== null) {
       setIsDirty(true);
       setAnnouncement(
@@ -205,47 +136,20 @@ export function usePlanner() {
   };
 
   const handleCityChange = (city: City) => {
-    const next = { ...cloneInput(input), city };
-    setInput(next);
-    if (mode === "sample" && city !== "delhi") {
-      setMode("live");
-    }
+    setIsLoadingForecast(true);
+    setForecastError(null);
+    setInput({ ...cloneInput(input), city });
     markDirty();
   };
 
   const handleAudienceChange = (audience: "family" | "school") => {
-    const next = buildPresetInput(input.city, audience);
+    const next = dateLiveRoutines(buildPresetInput(input.city, audience));
     setInput(next);
     markDirty();
   };
 
-  const handleModeChange = (nextMode: PlanMode) => {
-    setMode(nextMode);
-    setForecastError(null);
-    setPlanError(null);
-    if (nextMode === "sample") {
-      const sampleInput = buildPresetInput("delhi", input.audience);
-      setInput(sampleInput);
-      setForecast(delhiSampleForecast);
-      void generatePlan(sampleInput, "sample");
-    } else {
-      markDirty();
-    }
-  };
-
-  const handleOpenSample = () => {
-    setMode("sample");
-    setForecastError(null);
-    setPlanError(null);
-    const sampleInput = cloneInput(delhiSampleInput);
-    setInput(sampleInput);
-    setForecast(delhiSampleForecast);
-    void generatePlan(sampleInput, "sample");
-  };
-
   return {
     input,
-    mode,
     forecast,
     plan,
     generation,
@@ -263,7 +167,5 @@ export function usePlanner() {
     handleInputChange,
     handleCityChange,
     handleAudienceChange,
-    handleModeChange,
-    handleOpenSample,
   };
 }

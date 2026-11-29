@@ -6,19 +6,35 @@ import type { Action, Routine } from "./types";
 
 export function fixedAction(routine: Routine): Action {
   const clock = clockTime(routine.originalStart);
-  return base(routine, routine.originalStart, {
-    description: `${routine.label} stays at ${clock}. Fixed commitments are not moved to a lower forecast hour.`,
-  }, "fixed-stays", `${routine.label} stays at ${clock}. Fixed commitments keep their original time.`, false);
+  return base(
+    routine,
+    routine.originalStart,
+    {
+      description: `${routine.label} stays at ${clock}. Fixed commitments are not moved to a lower forecast hour.`,
+    },
+    "fixed-stays",
+    `${routine.label} stays at ${clock}. Fixed commitments keep their original time.`,
+    false,
+  );
 }
 
-export function moveAction(routine: Routine, start: number, lower: number, poor: boolean, sample: boolean): Action {
+export function moveAction(
+  routine: Routine,
+  start: number,
+  lower: number,
+  poor: boolean,
+  sample: boolean,
+): Action {
   const proposed = formatLocalMinutes(start);
   const amount = formatNumber(lower);
   const poorText = poor
     ? " Every feasible hour is in the US AQI category Unhealthy for Sensitive Groups or worse (101 or above)."
     : "";
-  const sampleText = sample ? " These concentrations come from the labeled sample day, not a live retrieval." : "";
-  const caution = " A lower forecast hour is not a statement that outdoor activity is safe.";
+  const sampleText = sample
+    ? " These concentrations come from the labeled sample day, not a live retrieval."
+    : "";
+  const caution =
+    " A lower forecast hour is not a statement that outdoor activity is safe.";
   return {
     id: `routine-${routine.id}`,
     category: "routine",
@@ -35,13 +51,21 @@ export function moveAction(routine: Routine, start: number, lower: number, poor:
         id: "lower-forecast-pm25",
         text: `${routine.label} moves from ${clockTime(routine.originalStart)} to ${clockTime(proposed)}. The duration-weighted forecast PM2.5 is ${amount} µg/m³ lower, assuming equal duration.${poorText}${caution}`,
       },
-      { id: "equal-duration", text: `The comparison uses the same ${routine.durationMinutes}-minute duration in both windows.` },
-      { id: "lower-hour-not-safe", text: "A lower forecast hour is not a statement that outdoor activity is safe." },
+      {
+        id: "equal-duration",
+        text: `The comparison uses the same ${routine.durationMinutes}-minute duration in both windows.`,
+      },
+      {
+        id: "lower-hour-not-safe",
+        text: "A lower forecast hour is not a statement that outdoor activity is safe.",
+      },
       ...(poor
-        ? [{
-            id: "all-hours-poor" as const,
-            text: "Every feasible hour is in the US AQI category Unhealthy for Sensitive Groups or worse. Flexible time can move indoors or be postponed. Fixed commitments stay put.",
-          }]
+        ? [
+            {
+              id: "all-hours-poor" as const,
+              text: "Every feasible hour is in the US AQI category Unhealthy for Sensitive Groups or worse. Flexible time can move indoors or be postponed. Fixed commitments stay put.",
+            },
+          ]
         : []),
     ],
     selectedReasonId: "lower-forecast-pm25",
@@ -49,7 +73,11 @@ export function moveAction(routine: Routine, start: number, lower: number, poor:
   };
 }
 
-export function relocateAction(routine: Routine, start: number, poor: boolean): Action {
+export function relocateAction(
+  routine: Routine,
+  start: number,
+  poor: boolean,
+): Action {
   const proposed = formatLocalMinutes(start);
   const poorText = poor
     ? " Every feasible hour is in the US AQI category Unhealthy for Sensitive Groups or worse."
@@ -66,8 +94,19 @@ export function relocateAction(routine: Routine, start: number, poor: boolean): 
   );
 }
 
-export function stayAction(routine: Routine, reason: RuleId, text: string): Action {
-  return base(routine, routine.originalStart, { description: text }, reason, text, false);
+export function stayAction(
+  routine: Routine,
+  reason: RuleId,
+  text: string,
+): Action {
+  return base(
+    routine,
+    routine.originalStart,
+    { description: text },
+    reason,
+    text,
+    false,
+  );
 }
 
 export function postponeAction(routine: Routine): Action {
@@ -123,6 +162,8 @@ function base(
     impact,
     reasons: [{ id: reason, text }],
     selectedReasonId: reason,
-    sources: usedForecast ? [OPEN_METEO, USING_AQI] : [USING_AQI, SCHOOL_ACTIVITY],
+    sources: usedForecast
+      ? [OPEN_METEO, USING_AQI]
+      : [USING_AQI, SCHOOL_ACTIVITY],
   };
 }

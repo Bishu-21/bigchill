@@ -11,7 +11,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
-    "format:check": "prettier --check src/server src/domain/types.ts src/fixtures src/components/BigchillApp.tsx src/components/PlannerControls.tsx src/components/PlannerOptions.tsx src/components/aqi.ts src/components/sampleFallback.ts src/components/usePlanner.ts app/api app/layout.tsx tests/browser tests/*.test.ts scripts/measure.mjs *.config.*",
+    "format:check": "prettier --check src app tests eslint.config.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:e2e": "playwright test"
@@ -32,6 +32,7 @@
     "eslint-config-next": "^16",
     "prettier": "3.10.1",
     "typescript": "~5.9.3",
+    "typescript-eslint": "^8.74.0",
     "vitest": "^4.0.0"
   }
 }

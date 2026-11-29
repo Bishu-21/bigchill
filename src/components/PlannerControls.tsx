@@ -7,18 +7,15 @@ import {
   type Routine,
 } from "@/src/domain/types";
 import { formatCityName, formatTime } from "./aqi";
+import { patchRoutine } from "./routineEdit";
 import { PlannerOptions } from "./PlannerOptions";
-
-export type PlanMode = "live" | "sample";
 
 interface PlannerControlsProps {
   input: PlanInput;
-  mode: PlanMode;
   isGenerating: boolean;
   hasPlan: boolean;
   onCityChange: (city: City) => void;
   onAudienceChange: (audience: "family" | "school") => void;
-  onModeChange: (mode: PlanMode) => void;
   onInputChange: (next: PlanInput) => void;
   onSubmit: () => void;
   onOpenPrintView: () => void;
@@ -26,23 +23,16 @@ interface PlannerControlsProps {
 
 export function PlannerControls({
   input,
-  mode,
   isGenerating,
   hasPlan,
   onCityChange,
   onAudienceChange,
-  onModeChange,
   onInputChange,
   onSubmit,
   onOpenPrintView,
 }: PlannerControlsProps) {
   const updateRoutine = (id: string, patch: Partial<Routine>) => {
-    onInputChange({
-      ...input,
-      routines: input.routines.map((r) =>
-        r.id === id ? { ...r, ...patch } : r,
-      ),
-    });
+    onInputChange(patchRoutine(input, id, patch));
   };
 
   return (
@@ -94,21 +84,6 @@ export function PlannerControls({
             >
               <option value="family">Family</option>
               <option value="school">School community</option>
-            </select>
-          </div>
-
-          <div className={styles.field}>
-            <label htmlFor="mode-select" className={styles.label}>
-              Forecast source
-            </label>
-            <select
-              id="mode-select"
-              className={styles.select}
-              value={mode}
-              onChange={(e) => onModeChange(e.target.value as PlanMode)}
-            >
-              <option value="live">Live forecast (Open-Meteo)</option>
-              <option value="sample">Sample day (Delhi fixture)</option>
             </select>
           </div>
         </div>

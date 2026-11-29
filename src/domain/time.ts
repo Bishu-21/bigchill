@@ -35,7 +35,11 @@ export function clockTime(local: string): string {
   return local.slice(11, 16);
 }
 
-export function overlaps(start: number, duration: number, blocks: readonly Block[]): boolean {
+export function overlaps(
+  start: number,
+  duration: number,
+  blocks: readonly Block[],
+): boolean {
   const end = start + duration;
   return blocks.some((block) => start < block.end && block.start < end);
 }
@@ -44,7 +48,8 @@ export function overlaps(start: number, duration: number, blocks: readonly Block
 export function hourStartsBetween(start: number, latest: number): number[] {
   if (latest < start) return [];
   const starts: number[] = [];
-  for (let cursor = Math.ceil(start / 60) * 60; cursor <= latest; cursor += 60) starts.push(cursor);
+  for (let cursor = Math.ceil(start / 60) * 60; cursor <= latest; cursor += 60)
+    starts.push(cursor);
   return starts;
 }
 
@@ -61,7 +66,10 @@ function pad(value: number, width = 2): string {
 }
 
 function daysInMonth(year: number, month: number): number {
-  const next = month === 12 ? civilToUnixDays(year + 1, 1, 1) : civilToUnixDays(year, month + 1, 1);
+  const next =
+    month === 12
+      ? civilToUnixDays(year + 1, 1, 1)
+      : civilToUnixDays(year, month + 1, 1);
   return next - civilToUnixDays(year, month, 1);
 }
 
@@ -76,11 +84,21 @@ function civilToUnixDays(year: number, month: number, day: number): number {
   return era * 146097 + doe - 719468;
 }
 
-function unixDaysToCivil(days: number): { year: number; month: number; day: number } {
+function unixDaysToCivil(days: number): {
+  year: number;
+  month: number;
+  day: number;
+} {
   const z = days + 719468;
   const era = Math.floor(z / 146097);
   const doe = z - era * 146097;
-  const yoe = Math.floor((doe - Math.floor(doe / 1460) + Math.floor(doe / 36524) - Math.floor(doe / 146096)) / 365);
+  const yoe = Math.floor(
+    (doe -
+      Math.floor(doe / 1460) +
+      Math.floor(doe / 36524) -
+      Math.floor(doe / 146096)) /
+      365,
+  );
   const y = yoe + era * 400;
   const doy = doe - (365 * yoe + Math.floor(yoe / 4) - Math.floor(yoe / 100));
   const mp = Math.floor((5 * doy + 2) / 153);

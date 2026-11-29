@@ -141,8 +141,7 @@ test.describe("bigchill UI", () => {
       }),
     ).toBeVisible();
 
-    await page.getByRole("button", { name: "Open Delhi sample day" }).click();
-    await expect(page.getByText("Sample day active:")).toBeVisible();
+    await page.getByRole("button", { name: "Generate plan" }).click();
 
     await expect(page.getByText("School pickup (Fixed)")).toBeVisible();
     await expect(
@@ -329,7 +328,47 @@ test.describe("bigchill UI", () => {
     });
 
     await page.route("**/api/plan", async (route) => {
-      await route.fulfill({ status: 404, json: { error: "Not mounted" } });
+      const body = route.request().postDataJSON() as {
+        input: {
+          routines: { id: string; fixed: boolean; originalStart: string }[];
+        };
+      };
+      const groceries = body.input.routines.find(
+        (routine) => routine.id === "groceries",
+      );
+      const start = groceries?.originalStart ?? "2026-11-29T10:00";
+      const locked = groceries?.fixed ?? false;
+      await route.fulfill({
+        json: {
+          forecast: {
+            ...delhiSampleForecast,
+            provenance: "open-meteo",
+            attribution: "Open-Meteo Air Quality API",
+          },
+          generation: "rules",
+          plan: {
+            actions: [
+              {
+                id: "routine-groceries",
+                category: "routine",
+                title: "Groceries",
+                originalStart: start,
+                proposedStart: locked ? start : `${start.slice(0, 11)}13:00`,
+                impact: {
+                  description: locked
+                    ? "Stays at the original hour."
+                    : "Moved to a lower hour.",
+                },
+                reasons: [
+                  { id: "reason", text: "Checked against the forecast." },
+                ],
+                selectedReasonId: "reason",
+                sources: [],
+              },
+            ],
+          },
+        },
+      });
     });
 
     await page.setViewportSize({ width: 640, height: 800 });
@@ -347,11 +386,9 @@ test.describe("bigchill UI", () => {
     expect(overflowAt200).toBe(false);
 
     // Complete sample journey via keyboard focus & activation
-    const openSampleBtn = page.getByRole("button", {
-      name: "Open Delhi sample day",
-    });
-    await openSampleBtn.focus();
-    await expect(openSampleBtn).toBeFocused();
+    const generateBtn = page.getByRole("button", { name: "Generate plan" });
+    await generateBtn.focus();
+    await expect(generateBtn).toBeFocused();
     await page.keyboard.press("Enter");
 
     await expect(page.getByText("Proposed: 13:00")).toBeVisible();

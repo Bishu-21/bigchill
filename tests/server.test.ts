@@ -16,12 +16,14 @@ describe("request boundary", () => {
   it("accepts golden input and rejects out-of-window and oversized requests", async () => {
     const payload = {
       input: structuredClone(delhiSampleInput),
-      mode: "sample",
+      mode: "live",
     };
     expect(
       (await readInput(inputRequest(JSON.stringify(payload)))).input,
     ).toEqual(payload.input);
-    payload.input.routines[0].durationMinutes = 60;
+    const pickup = payload.input.routines[0];
+    if (!pickup) throw new Error("missing pickup");
+    pickup.durationMinutes = 60;
     await expect(
       readInput(inputRequest(JSON.stringify(payload))),
     ).rejects.toThrow();

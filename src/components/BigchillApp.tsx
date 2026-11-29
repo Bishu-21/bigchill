@@ -23,7 +23,6 @@ function AppBody() {
   const { lang, setLang, t } = useLocale();
   const {
     input,
-    mode,
     forecast,
     plan,
     generation,
@@ -41,8 +40,6 @@ function AppBody() {
     handleInputChange,
     handleCityChange,
     handleAudienceChange,
-    handleModeChange,
-    handleOpenSample,
   } = usePlanner();
   return (
     <div className={styles.page}>
@@ -67,23 +64,6 @@ function AppBody() {
           <header className={`${styles.header} ${styles.noPrint}`}>
             <div className={styles.headerTop}>
               <p className={styles.brand}>Air quality planner</p>
-              {mode !== "sample" ? (
-                <button
-                  type="button"
-                  className={styles.buttonSecondary}
-                  onClick={handleOpenSample}
-                >
-                  Open Delhi sample day
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  className={styles.buttonSecondary}
-                  onClick={() => handleModeChange("live")}
-                >
-                  Switch to live forecast
-                </button>
-              )}
             </div>
             <div className={styles.headerTop}>
               <h1 className={styles.title}>
@@ -120,18 +100,6 @@ function AppBody() {
           </div>
 
           <main id="main-content" className={styles.container}>
-            {mode === "sample" && (
-              <div
-                className={`${styles.banner} ${styles.bannerSample} ${styles.noPrint}`}
-                role="status"
-              >
-                <span>
-                  <strong>Sample day active:</strong> Illustrative Delhi
-                  severe-smog fixture (not a live forecast).
-                </span>
-              </div>
-            )}
-
             {isLoadingForecast && (
               <div
                 className={`${styles.banner} ${styles.bannerSample} ${styles.noPrint}`}
@@ -159,13 +127,6 @@ function AppBody() {
                   >
                     Retry forecast
                   </button>
-                  <button
-                    type="button"
-                    className={styles.buttonSecondary}
-                    onClick={handleOpenSample}
-                  >
-                    Open Delhi sample day
-                  </button>
                 </div>
               </div>
             )}
@@ -181,7 +142,7 @@ function AppBody() {
                 <button
                   type="button"
                   className={styles.buttonSecondary}
-                  onClick={() => void generatePlan(input, mode)}
+                  onClick={() => void generatePlan(input)}
                 >
                   Retry plan
                 </button>
@@ -200,14 +161,12 @@ function AppBody() {
                 <div className={styles.workspace}>
                   <PlannerControls
                     input={input}
-                    mode={mode}
                     isGenerating={isGenerating}
                     hasPlan={plan !== null}
                     onCityChange={handleCityChange}
                     onAudienceChange={handleAudienceChange}
-                    onModeChange={handleModeChange}
                     onInputChange={handleInputChange}
-                    onSubmit={() => void generatePlan(input, mode)}
+                    onSubmit={() => void generatePlan(input)}
                     onOpenPrintView={() => setPrintView(true)}
                   />
 
@@ -218,7 +177,7 @@ function AppBody() {
                     lastGeneratedInput={lastGeneratedInput}
                     isDirty={isDirty}
                     isGenerating={isGenerating}
-                    onRegenerate={() => void generatePlan(input, mode)}
+                    onRegenerate={() => void generatePlan(input)}
                   />
                 </div>
 

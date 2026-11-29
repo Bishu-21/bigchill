@@ -4,6 +4,18 @@ import type { Plan, PlanInput } from "../domain/types";
 const selection = z
   .array(z.strictObject({ actionId: z.string(), reasonId: z.string() }))
   .max(80);
+const quotaBody = z.object({ result: z.number() });
+const geminiBody = z.object({
+  candidates: z
+    .array(
+      z.object({
+        content: z.object({
+          parts: z.array(z.object({ text: z.string() })).min(1),
+        }),
+      }),
+    )
+    .min(1),
+});
 // One global budget per UTC day across all function instances. First use sets the TTL atomically.
 const reserve =
   "local n=redis.call('INCR',KEYS[1]); if n==1 then redis.call('EXPIRE',KEYS[1],172800) end; return n";
@@ -33,30 +45,30 @@ export async function prioritize(
     limit < 1
   )
     return fallback;
+  let store: URL | null = null;
+  let quotaKey = "";
+  let reserved = false;
   try {
-    const store = new URL(redis);
+    store = new URL(redis);
     if (store.protocol !== "https:" || !store.hostname.endsWith(".upstash.io"))
       return fallback;
+    quotaKey = "bigchill:ai:" + new Date().toISOString().slice(0, 10);
     const quota = await fetcher(store, {
       method: "POST",
       headers: {
         Authorization: "Bearer " + token,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify([
-        "EVAL",
-        reserve,
-        "1",
-        "bigchill:ai:" + new Date().toISOString().slice(0, 10),
-      ]),
+      body: JSON.stringify(["EVAL", reserve, "1", quotaKey]),
       signal: AbortSignal.timeout(1500),
       cache: "no-store",
       redirect: "error",
     });
     if (!quota.ok) return fallback;
-    const count = (await quota.json()).result;
-    if (!Number.isSafeInteger(count) || count < 1 || count > limit)
-      return fallback;
+    const count = quotaBody.parse(await quota.json()).result;
+    if (!Number.isSafeInteger(count) || count < 1) return fallback;
+    if (count > limit) return fallback;
+    reserved = true;
     const constraints = {
       audience: input.audience,
       zeroBudget: input.budgetInr === 0,
@@ -99,16 +111,16 @@ export async function prioritize(
         }),
       },
     );
-    if (!response.ok) return fallback;
-    const data = await response.json();
-    const chosen = selection.parse(
-      JSON.parse(data.candidates[0].content.parts[0].text),
-    );
+    if (!response.ok) throw new Error("model");
+    const data = geminiBody.parse(await response.json());
+    const text = data.candidates[0]?.content.parts[0]?.text;
+    if (!text) throw new Error("model");
+    const chosen = selection.parse(JSON.parse(text));
     if (
       chosen.length !== plan.actions.length ||
       new Set(chosen.map((c) => c.actionId)).size !== chosen.length
     )
-      return fallback;
+      throw new Error("selection");
     const actions = chosen.map((c) => {
       const action = plan.actions.find((a) => a.id === c.actionId);
       if (!action?.reasons.some((r) => r.id === c.reasonId))
@@ -117,6 +129,30 @@ export async function prioritize(
     });
     return { plan: { ...plan, actions }, generation: "ai" as const };
   } catch {
+    if (reserved && store && token) {
+      await releaseQuota(fetcher, store, token, quotaKey).catch(
+        () => undefined,
+      );
+    }
     return fallback;
   }
+}
+
+async function releaseQuota(
+  fetcher: typeof fetch,
+  store: URL,
+  token: string,
+  key: string,
+) {
+  await fetcher(store, {
+    method: "POST",
+    headers: {
+      Authorization: "Bearer " + token,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(["DECR", key]),
+    signal: AbortSignal.timeout(1500),
+    cache: "no-store",
+    redirect: "error",
+  });
 }

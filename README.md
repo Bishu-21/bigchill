@@ -62,7 +62,7 @@ Challenge 6 asks for a GenAI assistant that helps families and communities throu
 | Code quality | High | Strict TypeScript, ESLint, 250-line module cap, domain logic separated from network and UI. [eslint.config.mjs](eslint.config.mjs) |
 | Security | Medium | JSON-only body, 16,384 byte cap, Zod strict objects, 30 requests per minute, generic 500, keys only on the server, model output checked against known IDs. [input.ts](src/server/input.ts) · [limit.ts](src/server/limit.ts) · [SECURITY.md](SECURITY.md) |
 | Efficiency | Medium | Three-city cache, one shared fetch per city, 4.5 s provider timeout, model call only on plan request. [forecast.ts](src/server/forecast.ts) |
-| Testing | Low | `npm test`: 52 passed, 11 files (Vitest 4.1.12, local). Playwright covers the locked errand, axe, 320 px, and keyboard. [ci.yml](.github/workflows/ci.yml) |
+| Testing | Low | `npm test`: 57 passed, 13 files (Vitest 4.1.12, local). Playwright covers the locked errand, axe, 320 px, and keyboard. [ci.yml](.github/workflows/ci.yml) |
 | Accessibility | Low | Skip link, names on controls, live status, text next to US AQI, visible focus, print view. [ACCESSIBILITY.md](ACCESSIBILITY.md) |
 
 ### Reproduce the checks
@@ -78,7 +78,7 @@ npm run test:e2e
 python scripts/check-size.py
 ~~~
 
-Local verification recorded **52 passed** across **11** Vitest files. Playwright covers **8** browser tests in `tests/ui` and `tests/browser`. A separate local production request returned a fresh Delhi forecast and an AI-assisted plan through Redis and Gemini.
+Local verification recorded **57 passed** across **13** Vitest files. Playwright covers **8** browser tests in `tests/ui` and `tests/browser`. A separate local production request returned a fresh Delhi forecast and an AI-assisted plan through Redis and Gemini.
 
 On Windows with Node 22.18.0, the sample plan took **275 ms** on the first request and **15–36 ms** over ten warm requests. Initial JavaScript transfer was **144,929 bytes** in one fresh Chromium load. These measurements describe the local production build. To reproduce them, start a fresh server with `npm run start -- --port 3100`, then run `node --experimental-strip-types scripts/measure.mjs`.
 

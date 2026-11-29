@@ -1,5 +1,16 @@
 import type { PlanInput } from "@/src/domain/types";
 
+const localDate = new Intl.DateTimeFormat("sv-SE", {
+  timeZone: "Asia/Kolkata",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+
+export function indiaDate(now = new Date()): string {
+  return localDate.format(now);
+}
+
 const localClock = new Intl.DateTimeFormat("sv-SE", {
   timeZone: "Asia/Kolkata",
   year: "numeric",
@@ -14,6 +25,7 @@ export function dateLiveRoutines(
   now = new Date(),
 ): PlanInput {
   const [today, time] = localClock.format(now).split(" ");
+  if (!today || !time) return input;
   const earliest = input.routines.reduce(
     (start, routine) =>
       routine.windowStart < start ? routine.windowStart : start,

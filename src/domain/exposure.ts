@@ -9,12 +9,21 @@ export interface HourIndex {
   usAqi: Map<number, number | null>;
 }
 
-export function indexHours(hours: readonly ForecastHour[], parse: (time: string) => number | null): HourIndex {
+export function indexHours(
+  hours: readonly ForecastHour[],
+  parse: (time: string) => number | null,
+): HourIndex {
   const pm25 = new Map<number, number>();
   const usAqi = new Map<number, number | null>();
   for (const hour of hours) {
     const absolute = parse(hour.time);
-    if (absolute === null || absolute % 60 !== 0 || pm25.has(absolute) || usAqi.has(absolute)) continue;
+    if (
+      absolute === null ||
+      absolute % 60 !== 0 ||
+      pm25.has(absolute) ||
+      usAqi.has(absolute)
+    )
+      continue;
     const pm = nonNegative(hour.pm25);
     if (pm !== null) pm25.set(absolute, pm);
     usAqi.set(absolute, nonNegative(hour.usAqi));
@@ -50,11 +59,15 @@ export function formatNumber(value: number): string {
   return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1);
 }
 
-export function forecastCityHours(forecast: Forecast, parse: (time: string) => number | null): HourIndex {
+export function forecastCityHours(
+  forecast: Forecast,
+  parse: (time: string) => number | null,
+): HourIndex {
   return indexHours(forecast.hours, parse);
 }
 
 function nonNegative(value: number | null): number | null {
-  if (typeof value !== "number" || !Number.isFinite(value) || value < 0) return null;
+  if (typeof value !== "number" || !Number.isFinite(value) || value < 0)
+    return null;
   return value;
 }

@@ -27,34 +27,30 @@ const routine = z
       end - Date.parse(r.windowStart + "Z") <= 86400000
     );
   });
-export const requestSchema = z
-  .strictObject({
-    mode: z.enum(["sample", "live"]),
-    input: z.strictObject({
-      city: z.enum(cities),
-      audience: z.enum(["family", "school"]),
-      routines: z
-        .array(routine)
-        .min(1)
-        .max(12)
-        .refine((rs) => new Set(rs.map((r) => r.id)).size === rs.length),
-      budgetInr: z.number().min(0).max(1000000),
-      equipment: z.array(z.enum(["purifier", "exhaust-fan"])).max(2),
-      transport: z
-        .array(z.enum(["walk", "cycle", "car", "bus", "metro"]))
-        .max(5),
-      baselineDrivingKm: z.number().min(0).max(1000).optional(),
-      revisedDrivingKm: z.number().min(0).max(1000).optional(),
-    }),
-  })
-  .refine(({ mode, input }) => mode === "live" || input.city === "delhi");
+export const requestSchema = z.strictObject({
+  mode: z.literal("live"),
+  input: z.strictObject({
+    city: z.enum(cities),
+    audience: z.enum(["family", "school"]),
+    routines: z
+      .array(routine)
+      .min(1)
+      .max(12)
+      .refine((rs) => new Set(rs.map((r) => r.id)).size === rs.length),
+    budgetInr: z.number().min(0).max(1000000),
+    equipment: z.array(z.enum(["purifier", "exhaust-fan"])).max(2),
+    transport: z.array(z.enum(["walk", "cycle", "car", "bus", "metro"])).max(5),
+    baselineDrivingKm: z.number().min(0).max(1000).optional(),
+    revisedDrivingKm: z.number().min(0).max(1000).optional(),
+  }),
+});
 
 export async function readInput(request: Request) {
-  if (
-    request.headers.get("content-type")?.split(";")[0].trim() !==
-    "application/json"
-  )
-    throw new Error("type");
+  const contentType = request.headers
+    .get("content-type")
+    ?.split(";")[0]
+    ?.trim();
+  if (contentType !== "application/json") throw new Error("type");
   const reader = request.body?.getReader();
   if (!reader) throw new Error("empty");
   const decoder = new TextDecoder("utf-8", { fatal: true });

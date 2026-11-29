@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { City, Forecast } from "../domain/types";
 
-const coordinates = {
+const coordinates: Record<City, readonly [number, number]> = {
   delhi: [28.61, 77.21],
   kolkata: [22.57, 88.36],
   bengaluru: [12.97, 77.59],
@@ -19,7 +19,10 @@ const hourly = z
     (h) =>
       h.time.length === h.pm2_5.length &&
       h.time.length === h.us_aqi.length &&
-      h.time.every((t, i) => i === 0 || t > h.time[i - 1]),
+      h.time.every((t, i) => {
+        const previous = h.time[i - 1];
+        return i === 0 || (previous !== undefined && t > previous);
+      }),
   );
 
 export function createForecastService(fetcher = fetch, now = Date.now) {
@@ -52,15 +55,16 @@ export function createForecastService(fetcher = fetch, now = Date.now) {
         cache: "no-store",
       });
       if (!response.ok) throw new Error("upstream");
-      const h = hourly.parse((await response.json()).hourly);
+      const body = z.object({ hourly }).parse(await response.json());
+      const h = body.hourly;
       const result: Forecast = {
         ...base,
         freshness: "fresh",
         retrievedAt: new Date(now()).toISOString(),
         hours: h.time.map((time, i) => ({
           time,
-          pm25: h.pm2_5[i],
-          usAqi: h.us_aqi[i],
+          pm25: h.pm2_5[i] ?? null,
+          usAqi: h.us_aqi[i] ?? null,
         })),
       };
       cache.set(city, result);

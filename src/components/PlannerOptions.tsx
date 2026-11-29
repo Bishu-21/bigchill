@@ -1,6 +1,8 @@
 import styles from "@/app/bigchill.module.css";
-import type { PlanInput, Routine } from "@/src/domain/types";
+import type { PlanInput } from "@/src/domain/types";
 import { formatTime } from "./aqi";
+import { indiaDate } from "./livePlanningDate";
+import { finiteKm, patchRoutine, withClock } from "./routineEdit";
 
 const EQUIPMENT_OPTIONS: { id: "purifier" | "exhaust-fan"; label: string }[] = [
   { id: "purifier", label: "HEPA air purifier" },
@@ -25,13 +27,11 @@ export function PlannerOptions({
   input: PlanInput;
   onInputChange: (next: PlanInput) => void;
 }) {
-  const updateRoutine = (id: string, patch: Partial<Routine>) => {
-    onInputChange({
-      ...input,
-      routines: input.routines.map((r) =>
-        r.id === id ? { ...r, ...patch } : r,
-      ),
-    });
+  const updateRoutine = (
+    id: string,
+    patch: Parameters<typeof patchRoutine>[2],
+  ) => {
+    onInputChange(patchRoutine(input, id, patch));
   };
 
   const toggleEquipment = (item: "purifier" | "exhaust-fan") => {
@@ -56,12 +56,8 @@ export function PlannerOptions({
     });
   };
 
-  const updateTimeOnly = (current: string, hhmm: string): string => {
-    const datePrefix = current.includes("T")
-      ? current.slice(0, 11)
-      : "2026-11-29T";
-    return `${datePrefix}${hhmm}`;
-  };
+  const updateTimeOnly = (current: string, hhmm: string): string | null =>
+    withClock(current, hhmm, indiaDate());
 
   return (
     <details className={styles.details} open>
@@ -134,15 +130,11 @@ export function PlannerOptions({
             step={0.5}
             className={styles.input}
             value={input.baselineDrivingKm ?? ""}
-            onChange={(e) =>
-              onInputChange({
-                ...input,
-                baselineDrivingKm:
-                  e.target.value === ""
-                    ? undefined
-                    : Math.max(0, Number(e.target.value)),
-              })
-            }
+            onChange={(e) => {
+              const next = finiteKm(e.target.value);
+              if (next === null) return;
+              onInputChange({ ...input, baselineDrivingKm: next });
+            }}
           />
           <label htmlFor="revised-km" className={styles.label}>
             Combined-trip driving (km)
@@ -154,15 +146,11 @@ export function PlannerOptions({
             step={0.5}
             className={styles.input}
             value={input.revisedDrivingKm ?? ""}
-            onChange={(e) =>
-              onInputChange({
-                ...input,
-                revisedDrivingKm:
-                  e.target.value === ""
-                    ? undefined
-                    : Math.max(0, Number(e.target.value)),
-              })
-            }
+            onChange={(e) => {
+              const next = finiteKm(e.target.value);
+              if (next === null) return;
+              onInputChange({ ...input, revisedDrivingKm: next });
+            }}
           />
         </div>
 
@@ -178,14 +166,13 @@ export function PlannerOptions({
                 type="time"
                 className={styles.input}
                 value={formatTime(routine.originalStart)}
-                onChange={(e) =>
-                  updateRoutine(routine.id, {
-                    originalStart: updateTimeOnly(
-                      routine.originalStart,
-                      e.target.value,
-                    ),
-                  })
-                }
+                onChange={(e) => {
+                  const next = updateTimeOnly(
+                    routine.originalStart,
+                    e.target.value,
+                  );
+                  if (next) updateRoutine(routine.id, { originalStart: next });
+                }}
               />
               <label
                 htmlFor={`win-start-${routine.id}`}
@@ -198,14 +185,13 @@ export function PlannerOptions({
                 type="time"
                 className={styles.input}
                 value={formatTime(routine.windowStart)}
-                onChange={(e) =>
-                  updateRoutine(routine.id, {
-                    windowStart: updateTimeOnly(
-                      routine.windowStart,
-                      e.target.value,
-                    ),
-                  })
-                }
+                onChange={(e) => {
+                  const next = updateTimeOnly(
+                    routine.windowStart,
+                    e.target.value,
+                  );
+                  if (next) updateRoutine(routine.id, { windowStart: next });
+                }}
               />
               <label htmlFor={`win-end-${routine.id}`} className={styles.label}>
                 Latest end
@@ -215,14 +201,13 @@ export function PlannerOptions({
                 type="time"
                 className={styles.input}
                 value={formatTime(routine.windowEnd)}
-                onChange={(e) =>
-                  updateRoutine(routine.id, {
-                    windowEnd: updateTimeOnly(
-                      routine.windowEnd,
-                      e.target.value,
-                    ),
-                  })
-                }
+                onChange={(e) => {
+                  const next = updateTimeOnly(
+                    routine.windowEnd,
+                    e.target.value,
+                  );
+                  if (next) updateRoutine(routine.id, { windowEnd: next });
+                }}
               />
             </div>
           </fieldset>

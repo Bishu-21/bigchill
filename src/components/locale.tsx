@@ -8,11 +8,12 @@ const copy = {
     schoolTitle: "How can this school community navigate today’s smog?",
     subtitle:
       "Low-emission daily routines, indoor air-quality actions, and sustainable alternatives for this city, fitted to commitments, equipment, budget, and transport. Each result states the direct impact. A lower outdoor hour is not a claim that the hour is safe.",
-    languageNote: "Action wording stays in English so the numbers and sources stay exact.",
+    languageNote:
+      "Action wording stays in English so the numbers and sources stay exact.",
     cityFact:
       "Regional hourly forecast for the city. It is not the air on one street or inside a room.",
     rulesNote:
-      "Timings and impact numbers come from the decision engine, so the sample stays the same without a key. On a live plan, Gemini may reorder these same actions and choose which explanation to show. It cannot change a time or an impact number.",
+      "Timings and impact numbers come from the live forecast and the decision engine. Gemini may reorder these actions and choose which explanation to show. It cannot change a time or an impact number.",
     aiNote:
       "Gemini ordered these eligible actions and chose which explanation to show. The timings and the impact numbers still come from the decision engine.",
     copyGroup: "Copy for the family or school group",
@@ -29,7 +30,7 @@ const copy = {
     cityFact:
       "यह शहर का क्षेत्रीय घंटेवार पूर्वानुमान है। यह किसी एक सड़क या कमरे की हवा नहीं है।",
     rulesNote:
-      "समय और असर के आँकड़े निर्णय इंजन से आते हैं, इसलिए नमूना बिना कुंजी के वही रहता है। लाइव योजना में Gemini इन्हीं कार्यों का क्रम और स्पष्टीकरण बदल सकता है। समय या असर का आँकड़ा नहीं।",
+      "समय और असर के आँकड़े लाइव पूर्वानुमान और निर्णय इंजन से आते हैं। Gemini इन्हीं कार्यों का क्रम और स्पष्टीकरण बदल सकता है। समय या असर का आँकड़ा नहीं।",
     aiNote:
       "Gemini ने इन्हीं योग्य कार्यों का क्रम चुना और स्पष्टीकरण चुना। समय और असर के आँकड़े फिर भी निर्णय इंजन के हैं।",
     copyGroup: "परिवार या स्कूल समूह के लिए कॉपी करें",

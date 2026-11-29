@@ -37,7 +37,9 @@ describe("indoor selection", () => {
   });
 
   it("matches a purifier the household already has even when the budget is zero", () => {
-    const actions = selectIndoorActions(input({ equipment: ["purifier"], budgetInr: 0 }));
+    const actions = selectIndoorActions(
+      input({ equipment: ["purifier"], budgetInr: 0 }),
+    );
     expect(actions.map((action) => action.id)).toEqual([
       "indoor-use-purifier",
       "indoor-avoid-smoke",
@@ -45,13 +47,20 @@ describe("indoor selection", () => {
   });
 
   it("uses an exhaust fan only when it is listed and a purifier is not", () => {
-    expect(selectIndoorActions(input({ equipment: ["exhaust-fan"] }))[0]?.id).toBe("indoor-use-exhaust");
-    expect(selectIndoorActions(input({ equipment: ["purifier", "exhaust-fan"] }))[0]?.id).toBe("indoor-use-purifier");
+    expect(
+      selectIndoorActions(input({ equipment: ["exhaust-fan"] }))[0]?.id,
+    ).toBe("indoor-use-exhaust");
+    expect(
+      selectIndoorActions(input({ equipment: ["purifier", "exhaust-fan"] }))[0]
+        ?.id,
+    ).toBe("indoor-use-purifier");
   });
 
   it("gives a school a zero-cost indoor step without household equipment", () => {
     const action = selectIndoorActions(input({ audience: "school" }))[0];
     expect(action?.id).toBe("indoor-school-indoors");
-    expect(action?.sources.some((source) => source.url.startsWith("https://"))).toBe(true);
+    expect(
+      action?.sources.some((source) => source.url.startsWith("https://")),
+    ).toBe(true);
   });
 });

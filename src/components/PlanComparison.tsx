@@ -4,6 +4,12 @@ import type { Forecast, Plan, PlanInput } from "@/src/domain/types";
 import { ActionCard } from "./ActionCard";
 import { formatCityName, formatRetrievedAt, formatTime } from "./aqi";
 import { useLocale } from "./locale";
+import {
+  forecastStatusLabel,
+  freshnessLabel,
+  generationLabel,
+  groupShareText,
+} from "./planShare";
 
 interface PlanComparisonProps {
   forecast: Forecast | null;
@@ -69,32 +75,16 @@ export function PlanComparison({
   const routineActions = plan.actions.filter((a) => a.category === "routine");
   const indoorActions = plan.actions.filter((a) => a.category === "indoor");
   const swapActions = plan.actions.filter((a) => a.category === "swap");
-
-  // Ensure fixed commitments from the last generated input remain visible even if omitted by a plan response.
   const missingFixedRoutines = (lastGeneratedInput?.routines ?? []).filter(
-    (r) =>
-      r.fixed &&
+    (routine) =>
+      routine.fixed &&
       !routineActions.some(
-        (a) =>
-          a.id.includes(r.id) ||
-          a.title.toLowerCase().includes(r.label.toLowerCase()),
+        (action) =>
+          action.id.includes(routine.id) ||
+          action.title.toLowerCase().includes(routine.label.toLowerCase()),
       ),
   );
-
-  const forecastLabel =
-    forecast.provenance === "sample"
-      ? "Sample day (Delhi fixture)"
-      : `Live Open-Meteo (${formatCityName(forecast.city)})`;
-
-  const freshnessLabel =
-    forecast.freshness === "fresh"
-      ? "Fresh"
-      : forecast.freshness === "stale"
-        ? "Stale"
-        : "Unavailable";
-
-  const generationLabel =
-    generation === "ai" ? "AI-assisted plan" : "Rules-based plan";
+  const cityName = formatCityName(forecast.city);
 
   return (
     <section className={styles.card} aria-labelledby="plan-results-heading">
@@ -124,9 +114,12 @@ export function PlanComparison({
         aria-label="Forecast and generation status"
       >
         <span className={styles.statusPill}>
-          Forecast: {forecastLabel} · {freshnessLabel}
+          Forecast: {forecastStatusLabel(forecast, cityName)} ·{" "}
+          {freshnessLabel(forecast.freshness)}
         </span>
-        <span className={styles.statusPill}>Plan: {generationLabel}</span>
+        <span className={styles.statusPill}>
+          Plan: {generationLabel(generation)}
+        </span>
         <span className={styles.statusPill}>
           {lastGeneratedInput?.routines[0]?.originalStart.slice(0, 10)} ·{" "}
           {forecast.timezone}
@@ -147,28 +140,24 @@ export function PlanComparison({
           type="button"
           className={styles.buttonSecondary}
           onClick={() => {
-            const text = [
-              `${formatCityName(forecast.city)} · ${forecast.attribution}`,
+            const text = groupShareText(
+              forecast,
+              plan,
+              cityName,
               t("cityFact"),
-              ...plan.actions.map(
-                (action) => `${action.title}. ${action.impact.description}`,
-              ),
-            ].join("\n");
-            void navigator.clipboard.writeText(text).then(() => {
-              setCopied(true);
-            });
+            );
+            void navigator.clipboard.writeText(text).then(
+              () => setCopied(true),
+              () => setCopied(false),
+            );
           }}
         >
-          {copied ? t("copied") : t("copyGroup")}
+          <span role="status">{copied ? t("copied") : t("copyGroup")}</span>
         </button>
       </div>
 
       {forecast.freshness === "stale" && (
-        <div
-          className={`${styles.banner} ${styles.bannerWarn}`}
-          role="status"
-          style={{ marginBottom: "0.75rem" }}
-        >
+        <div className={`${styles.banner} ${styles.bannerWarn}`} role="status">
           <span>
             <strong>Stale forecast:</strong> Retrieved at{" "}
             {formatRetrievedAt(forecast.retrievedAt)}. Hour-specific timing
@@ -178,11 +167,7 @@ export function PlanComparison({
       )}
 
       {forecast.freshness === "unavailable" && (
-        <div
-          className={`${styles.banner} ${styles.bannerWarn}`}
-          role="status"
-          style={{ marginBottom: "0.75rem" }}
-        >
+        <div className={`${styles.banner} ${styles.bannerWarn}`} role="status">
           <span>
             <strong>Forecast unavailable:</strong> Hourly air quality data could
             not be loaded. General indoor and transport actions are still shown

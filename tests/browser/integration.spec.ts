@@ -8,25 +8,24 @@ test("Delhi sample constraints reach the production route", async ({
   const input = structuredClone(delhiSampleInput);
   const generate = async () => {
     const res = await request.post("/api/plan", {
-      data: { input, mode: "sample" },
+      data: { input, mode: "live" },
     });
     expect(res.ok()).toBeTruthy();
     expect(res.headers()["cache-control"]).toContain("no-store");
     return (await res.json()) as PlanResponse;
   };
   const first = await generate();
-  expect(first.generation).toBe("rules");
-  expect(
-    first.plan.actions.some(
-      (a) => a.impact.value === 30 && a.impact.unit === "µg/m³",
-    ),
-  ).toBe(true);
+  expect(["rules", "ai"]).toContain(first.generation);
+  expect(first.forecast.provenance).toBe("open-meteo");
+  expect(first.plan.actions.some((a) => a.category === "indoor")).toBe(true);
   expect(
     first.plan.actions.some(
       (a) => a.impact.value === 3 && a.impact.unit === "vehicle-km",
     ),
   ).toBe(true);
-  input.routines[1].fixed = true;
+  const groceries = input.routines[1];
+  if (!groceries) throw new Error("missing groceries");
+  groceries.fixed = true;
   const locked = await generate();
   expect(
     locked.plan.actions.some(

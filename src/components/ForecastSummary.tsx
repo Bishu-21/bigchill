@@ -2,12 +2,7 @@ import styles from "@/app/bigchill.module.css";
 import type { Forecast, Plan } from "@/src/domain/types";
 import { formatCityName, formatTime, getUsAqiCategory } from "./aqi";
 import { useLocale } from "./locale";
-
-function hourAt(forecast: Forecast, stamp?: string) {
-  if (!stamp) return undefined;
-  const key = stamp.slice(0, 13);
-  return forecast.hours.find((hour) => hour.time.slice(0, 13) === key);
-}
+import { outlookHours } from "./outlookHours";
 
 export function ForecastSummary({
   forecast,
@@ -19,15 +14,7 @@ export function ForecastSummary({
   const { t } = useLocale();
   if (!forecast) return null;
 
-  const move = plan?.actions.find(
-    (action) =>
-      action.category === "routine" &&
-      action.originalStart &&
-      action.proposedStart &&
-      action.originalStart !== action.proposedStart,
-  );
-  const current = hourAt(forecast, move?.originalStart) ?? forecast.hours[0];
-  const proposed = hourAt(forecast, move?.proposedStart);
+  const { current, proposed } = outlookHours(forecast, plan);
 
   const status =
     forecast.provenance === "sample"
