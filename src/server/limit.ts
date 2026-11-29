@@ -2,7 +2,11 @@ const WINDOW_MS = 60_000;
 const LIMIT = 30;
 const MAX_KEYS = 2000;
 
-export function clientKey(request: Request): string {
+export function clientKey(
+  request: Request,
+  trustForwarded = process.env.VERCEL === "1" || process.env.VITEST === "true",
+): string {
+  if (!trustForwarded) return "local";
   const first =
     request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "";
   if (!/^[0-9a-fA-F:.]+$/.test(first) || first.length > 64) return "local";

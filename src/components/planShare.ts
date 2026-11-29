@@ -19,8 +19,7 @@ export function forecastStatusLabel(
   forecast: Forecast,
   cityName: string,
 ): string {
-  if (forecast.provenance === "sample") return "Sample day (Delhi fixture)";
-  return `Live Open-Meteo (${cityName})`;
+  return `Live Open-Meteo (${cityName || forecast.city})`;
 }
 
 export function freshnessLabel(freshness: Forecast["freshness"]): string {

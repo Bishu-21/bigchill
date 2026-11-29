@@ -13,19 +13,14 @@ describe("request limit", () => {
   });
 
   it("ignores a spoofed or oversized forwarding header", () => {
-    expect(
-      clientKey(
-        new Request("https://test/", {
-          headers: { "x-forwarded-for": "not an address, 203.0.113.1" },
-        }),
-      ),
-    ).toBe("local");
-    expect(
-      clientKey(
-        new Request("https://test/", {
-          headers: { "x-forwarded-for": "203.0.113.5, 10.0.0.1" },
-        }),
-      ),
-    ).toBe("203.0.113.5");
+    const spoofed = new Request("https://test/", {
+      headers: { "x-forwarded-for": "not an address, 203.0.113.1" },
+    });
+    const client = new Request("https://test/", {
+      headers: { "x-forwarded-for": "203.0.113.5, 10.0.0.1" },
+    });
+    expect(clientKey(client, false)).toBe("local");
+    expect(clientKey(spoofed, true)).toBe("local");
+    expect(clientKey(client, true)).toBe("203.0.113.5");
   });
 });

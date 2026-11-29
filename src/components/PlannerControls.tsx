@@ -7,6 +7,7 @@ import {
   type Routine,
 } from "@/src/domain/types";
 import { formatCityName, formatTime } from "./aqi";
+import { useLocale } from "./locale";
 import { patchRoutine } from "./routineEdit";
 import { PlannerOptions } from "./PlannerOptions";
 
@@ -31,6 +32,7 @@ export function PlannerControls({
   onSubmit,
   onOpenPrintView,
 }: PlannerControlsProps) {
+  const { t } = useLocale();
   const updateRoutine = (id: string, patch: Partial<Routine>) => {
     onInputChange(patchRoutine(input, id, patch));
   };
@@ -41,7 +43,7 @@ export function PlannerControls({
       aria-labelledby="planner-controls-heading"
     >
       <h2 id="planner-controls-heading" className={styles.sectionHeading}>
-        Location and lifestyle
+        {t("locationHeading")}
       </h2>
 
       <form
@@ -54,7 +56,7 @@ export function PlannerControls({
         <div className={styles.primaryControls}>
           <div className={styles.field}>
             <label htmlFor="city-select" className={styles.label}>
-              City
+              {t("cityLabel")}
             </label>
             <select
               id="city-select"
@@ -72,7 +74,7 @@ export function PlannerControls({
 
           <div className={styles.field}>
             <label htmlFor="audience-select" className={styles.label}>
-              Who it is for
+              {t("whoLabel")}
             </label>
             <select
               id="audience-select"
@@ -82,8 +84,8 @@ export function PlannerControls({
                 onAudienceChange(e.target.value as "family" | "school")
               }
             >
-              <option value="family">Family</option>
-              <option value="school">School community</option>
+              <option value="family">{t("family")}</option>
+              <option value="school">{t("school")}</option>
             </select>
           </div>
         </div>
@@ -95,10 +97,10 @@ export function PlannerControls({
             disabled={isGenerating}
           >
             {isGenerating
-              ? "Generating plan..."
+              ? t("generating")
               : hasPlan
-                ? "Regenerate plan"
-                : "Generate plan"}
+                ? t("regenerate")
+                : t("generate")}
           </button>
 
           <button
@@ -106,12 +108,12 @@ export function PlannerControls({
             className={styles.buttonSecondary}
             onClick={onOpenPrintView}
           >
-            School advisory print view
+            {t("printView")}
           </button>
         </div>
 
         <fieldset className={styles.fieldset}>
-          <legend className={styles.legend}>Daily commitments</legend>
+          <legend className={styles.legend}>{t("commitments")}</legend>
           <div className={styles.routineList}>
             {input.routines.map((routine) => {
               const lockId = `lock-${routine.id}`;
@@ -120,10 +122,10 @@ export function PlannerControls({
                   <div className={styles.routineInfo}>
                     <span className={styles.routineName}>{routine.label}</span>
                     <span className={styles.routineMeta}>
-                      Original: {formatTime(routine.originalStart)} · Window:{" "}
-                      {formatTime(routine.windowStart)}–
+                      {t("originalAt")} {formatTime(routine.originalStart)} ·{" "}
+                      {t("windowAt")} {formatTime(routine.windowStart)}–
                       {formatTime(routine.windowEnd)} ({routine.durationMinutes}{" "}
-                      min)
+                      {t("minutes")})
                     </span>
                   </div>
                   <label htmlFor={lockId} className={styles.checkboxLabel}>
@@ -137,8 +139,8 @@ export function PlannerControls({
                     />
                     <span>
                       {routine.fixed
-                        ? `Locked at ${formatTime(routine.originalStart)}`
-                        : `Lock ${routine.label.toLowerCase()} at ${formatTime(routine.originalStart)}`}
+                        ? `${t("lockedAt")} ${formatTime(routine.originalStart)}`
+                        : `${t("lockAt")} ${routine.label.toLowerCase()} at ${formatTime(routine.originalStart)}`}
                     </span>
                   </label>
                 </div>

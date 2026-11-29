@@ -7,6 +7,7 @@ import {
   formatTime,
   getUsAqiCategory,
 } from "./aqi";
+import { useLocale } from "./locale";
 
 interface SchoolAdvisoryPrintProps {
   forecast: Forecast | null;
@@ -19,6 +20,7 @@ export function SchoolAdvisoryPrint({
   plan,
   onClose,
 }: SchoolAdvisoryPrintProps) {
+  const { t } = useLocale();
   const validHours = (forecast?.hours ?? []).filter((h) => h.pm25 !== null);
   const lowestHour =
     validHours.length > 0
@@ -47,34 +49,31 @@ export function SchoolAdvisoryPrint({
           className={styles.buttonPrimary}
           onClick={() => window.print()}
         >
-          Print advisory
+          {t("printAdvisory")}
         </button>
         <button
           type="button"
           className={styles.buttonSecondary}
           onClick={onClose}
         >
-          Back to planner
+          {t("backToPlanner")}
         </button>
       </div>
 
       <h2 id="school-advisory-heading" className={styles.sectionHeading}>
-        School Air Quality Advisory ·{" "}
+        {t("schoolHeading")} ·{" "}
         {forecast ? formatCityName(forecast.city) : "City"}
       </h2>
 
       <p className={`${styles.subtitle} ${styles.gapAfter}`}>
-        Community &amp; school notice (household details excluded). Timezone:{" "}
-        {forecast?.timezone ?? "Asia/Kolkata"} · Source:{" "}
-        {forecast?.attribution ?? "Not available"} · Retrieved:{" "}
-        {formatRetrievedAt(forecast?.retrievedAt ?? null)}.
+        {t("schoolNotice")} {forecast?.timezone ?? "Asia/Kolkata"} ·{" "}
+        {t("source")} {forecast?.attribution ?? t("unavailable")} ·{" "}
+        {t("retrieved")} {formatRetrievedAt(forecast?.retrievedAt ?? null)}.
       </p>
 
       <div className={styles.routineList}>
         <div className={styles.actionCard}>
-          <h3 className={styles.actionTitle}>
-            Outdoor activity &amp; dismissal guidance
-          </h3>
+          <h3 className={styles.actionTitle}>{t("outdoorGuidance")}</h3>
           <p className={styles.reasonText}>
             Keep scheduled school dismissal times intact so families can plan
             pickup reliably.
@@ -85,7 +84,7 @@ export function SchoolAdvisoryPrint({
         </div>
 
         <div className={styles.actionCard}>
-          <h3 className={styles.actionTitle}>Recommended indoor precautions</h3>
+          <h3 className={styles.actionTitle}>{t("indoorPrecautions")}</h3>
           {indoorActions.length > 0 ? (
             <ul className={styles.sourceList}>
               {indoorActions.map((action) => (

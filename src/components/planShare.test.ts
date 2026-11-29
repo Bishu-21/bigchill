@@ -17,7 +17,7 @@ describe("plan presentation", () => {
 
   it("names the sample forecast and a rules plan", () => {
     expect(forecastStatusLabel(delhiSampleForecast, "Delhi")).toBe(
-      "Sample day (Delhi fixture)",
+      "Live Open-Meteo (Delhi)",
     );
     expect(freshnessLabel("stale")).toBe("Stale");
     expect(generationLabel("rules")).toBe("Rules-based plan");

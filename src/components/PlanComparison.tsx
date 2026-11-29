@@ -39,28 +39,26 @@ export function PlanComparison({
         aria-labelledby="plan-results-heading"
       >
         <header>
-          <h2 id="plan-results-heading">Your plan starts here</h2>
-          <p>
-            Set your city and commitments, then generate a plan for your day.
-          </p>
+          <h2 id="plan-results-heading">{t("planStarts")}</h2>
+          <p>{t("planStartsBody")}</p>
         </header>
         <ol className={styles.previewSteps}>
           <li>
-            <strong>Low-emission daily routines</strong>
+            <strong>{t("pillarRoutine").replace(/^1\. /, "")}</strong>
             <span>
               Compare outdoor PM2.5 for feasible times while keeping locked
               commitments.
             </span>
           </li>
           <li>
-            <strong>Indoor air quality</strong>
+            <strong>{t("pillarIndoor").replace(/^2\. /, "")}</strong>
             <span>
               Actions that fit the equipment you have and the budget you set,
               including a zero-cost option.
             </span>
           </li>
           <li>
-            <strong>Sustainable alternatives</strong>
+            <strong>{t("pillarSwap").replace(/^3\. /, "")}</strong>
             <span>
               A travel swap that uses the modes this household can actually
               take, with vehicle-km only when both distances are entered.
@@ -89,14 +87,13 @@ export function PlanComparison({
   return (
     <section className={styles.card} aria-labelledby="plan-results-heading">
       <h2 id="plan-results-heading" className={styles.sectionHeading}>
-        Direct impact of these choices
+        {t("directImpactHeading")}
       </h2>
 
       {isDirty && (
         <div className={`${styles.banner} ${styles.bannerWarn}`} role="status">
           <span>
-            <strong>Out of date:</strong> Your inputs changed. Regenerate to
-            update this plan.
+            <strong>{t("outOfDate")}</strong> {t("outOfDateBody")}
           </span>
           <button
             type="button"
@@ -104,31 +101,28 @@ export function PlanComparison({
             onClick={onRegenerate}
             disabled={isGenerating}
           >
-            {isGenerating ? "Regenerating..." : "Regenerate now"}
+            {isGenerating ? t("regenerating") : t("regenerateNow")}
           </button>
         </div>
       )}
 
-      <div
-        className={styles.statusRow}
-        aria-label="Forecast and generation status"
-      >
+      <div className={styles.statusRow} aria-label={t("statusAria")}>
         <span className={styles.statusPill}>
-          Forecast: {forecastStatusLabel(forecast, cityName)} ·{" "}
+          {t("forecastPill")} {forecastStatusLabel(forecast, cityName)} ·{" "}
           {freshnessLabel(forecast.freshness)}
         </span>
         <span className={styles.statusPill}>
-          Plan: {generationLabel(generation)}
+          {t("planPill")} {generationLabel(generation)}
         </span>
         <span className={styles.statusPill}>
           {lastGeneratedInput?.routines[0]?.originalStart.slice(0, 10)} ·{" "}
           {forecast.timezone}
         </span>
         <span className={styles.statusPill}>
-          Retrieved: {formatRetrievedAt(forecast.retrievedAt)}
+          {t("retrieved")} {formatRetrievedAt(forecast.retrievedAt)}
         </span>
         <span className={styles.statusPill}>
-          Source: {forecast.attribution}
+          {t("source")} {forecast.attribution}
         </span>
       </div>
 
@@ -152,16 +146,18 @@ export function PlanComparison({
             );
           }}
         >
-          <span role="status">{copied ? t("copied") : t("copyGroup")}</span>
+          {copied ? t("copied") : t("copyGroup")}
         </button>
+        <span className={styles.liveOnly} role="status">
+          {copied ? t("copied") : ""}
+        </span>
       </div>
 
       {forecast.freshness === "stale" && (
         <div className={`${styles.banner} ${styles.bannerWarn}`} role="status">
           <span>
-            <strong>Stale forecast:</strong> Retrieved at{" "}
-            {formatRetrievedAt(forecast.retrievedAt)}. Hour-specific timing
-            guidance may be outdated; check local conditions before acting.
+            <strong>{t("staleBanner")}</strong> {t("retrieved")}{" "}
+            {formatRetrievedAt(forecast.retrievedAt)}. {t("staleBannerBody")}
           </span>
         </div>
       )}
@@ -169,26 +165,31 @@ export function PlanComparison({
       {forecast.freshness === "unavailable" && (
         <div className={`${styles.banner} ${styles.bannerWarn}`} role="status">
           <span>
-            <strong>Forecast unavailable:</strong> Hourly air quality data could
-            not be loaded. General indoor and transport actions are still shown
-            below.
+            <strong>{t("unavailableBanner")}</strong>{" "}
+            {t("unavailableBannerBody")}
           </span>
         </div>
       )}
 
       <div className={styles.comparisonGrid}>
         <div className={styles.pillarColumn}>
-          <h3 className={styles.pillarTitle}>1. Low-emission daily routines</h3>
+          <h3 className={styles.pillarTitle}>{t("pillarRoutine")}</h3>
           {routineActions.map((action) => (
             <ActionCard key={action.id} action={action} />
           ))}
           {missingFixedRoutines.map((r) => (
             <article key={`fixed-${r.id}`} className={styles.actionCard}>
-              <h4 className={styles.actionTitle}>{r.label} (Fixed)</h4>
+              <h4 className={styles.actionTitle}>
+                {r.label} {t("fixedTag")}
+              </h4>
               <div className={styles.timeShift}>
-                <span>Original: {formatTime(r.originalStart)}</span>
+                <span>
+                  {t("originalAt")} {formatTime(r.originalStart)}
+                </span>
                 <span aria-hidden="true">→</span>
-                <span>Stays at {formatTime(r.originalStart)}</span>
+                <span>
+                  {t("staysAt")} {formatTime(r.originalStart)}
+                </span>
               </div>
               <div className={styles.impactBox}>
                 Fixed commitment; time cannot move.
@@ -206,7 +207,7 @@ export function PlanComparison({
         </div>
 
         <div className={styles.pillarColumn}>
-          <h3 className={styles.pillarTitle}>2. Indoor air quality</h3>
+          <h3 className={styles.pillarTitle}>{t("pillarIndoor")}</h3>
           {indoorActions.map((action) => (
             <ActionCard key={action.id} action={action} />
           ))}
@@ -218,7 +219,7 @@ export function PlanComparison({
         </div>
 
         <div className={styles.pillarColumn}>
-          <h3 className={styles.pillarTitle}>3. Sustainable alternatives</h3>
+          <h3 className={styles.pillarTitle}>{t("pillarSwap")}</h3>
           {swapActions.map((action) => (
             <ActionCard key={action.id} action={action} />
           ))}

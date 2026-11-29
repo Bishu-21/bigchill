@@ -16,14 +16,11 @@ export function ForecastSummary({
 
   const { current, proposed } = outlookHours(forecast, plan);
 
-  const status =
-    forecast.provenance === "sample"
-      ? "Illustrative sample"
-      : {
-          fresh: "Fresh forecast",
-          stale: "Stale forecast",
-          unavailable: "Forecast unavailable",
-        }[forecast.freshness];
+  const status = {
+    fresh: t("freshStatus"),
+    stale: t("staleStatus"),
+    unavailable: t("unavailableStatus"),
+  }[forecast.freshness];
 
   return (
     <section
@@ -32,7 +29,9 @@ export function ForecastSummary({
     >
       <div>
         <p className={styles.forecastStatus}>{status}</p>
-        <h2 id="forecast-summary">{formatCityName(forecast.city)} outlook</h2>
+        <h2 id="forecast-summary">
+          {formatCityName(forecast.city)} {t("outlookWord")}
+        </h2>
         <p>
           {current
             ? `${t("nowHour")} · ${current.time.slice(0, 10)} · ${formatTime(current.time)} IST`
@@ -43,15 +42,15 @@ export function ForecastSummary({
       </div>
       <dl className={styles.forecastMetrics}>
         <div>
-          <dt>Outdoor PM2.5</dt>
+          <dt>{t("outdoorPm")}</dt>
           <dd>
-            {current?.pm25 ?? "Unavailable"}
+            {current?.pm25 ?? t("unavailable")}
             {current?.pm25 != null && <small> µg/m³</small>}
           </dd>
         </div>
         <div>
           <dt>US AQI</dt>
-          <dd>{current?.usAqi ?? "Unavailable"}</dd>
+          <dd>{current?.usAqi ?? t("unavailable")}</dd>
           {current?.usAqi != null && (
             <dd className={styles.forecastCategory}>
               {getUsAqiCategory(current.usAqi)}
@@ -64,7 +63,7 @@ export function ForecastSummary({
               {t("proposedHour")} · {formatTime(proposed.time)}
             </dt>
             <dd>
-              {proposed.pm25 ?? "Unavailable"}
+              {proposed.pm25 ?? t("unavailable")}
               {proposed.pm25 != null && <small> µg/m³</small>}
             </dd>
             {proposed.usAqi != null && (

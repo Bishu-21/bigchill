@@ -2,6 +2,7 @@ import styles from "@/app/bigchill.module.css";
 import type { PlanInput } from "@/src/domain/types";
 import { formatTime } from "./aqi";
 import { indiaDate } from "./livePlanningDate";
+import { useLocale } from "./locale";
 import { finiteKm, patchRoutine, withClock } from "./routineEdit";
 
 const EQUIPMENT_OPTIONS: { id: "purifier" | "exhaust-fan"; label: string }[] = [
@@ -56,20 +57,18 @@ export function PlannerOptions({
     });
   };
 
+  const { t } = useLocale();
   const updateTimeOnly = (current: string, hhmm: string): string | null =>
     withClock(current, hhmm, indiaDate());
 
   return (
     <details className={styles.details} open>
-      <summary className={styles.summary}>
-        Household lifestyle (budget, equipment, transport, distances, custom
-        windows)
-      </summary>
+      <summary className={styles.summary}>{t("lifestyleSummary")}</summary>
 
       <div className={styles.optionalGrid}>
         <div className={styles.field}>
           <label htmlFor="budget-input" className={styles.label}>
-            Budget for changes (INR)
+            {t("budgetLabel")}
           </label>
           <input
             id="budget-input"

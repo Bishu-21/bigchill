@@ -78,6 +78,13 @@ export function usePlanner() {
     return () => controller.abort();
   }, [input.city, settleForecast]);
 
+  useEffect(() => {
+    return () => {
+      forecastAbortRef.current?.abort();
+      planAbortRef.current?.abort();
+    };
+  }, []);
+
   const generatePlan = useCallback(async (draft: PlanInput) => {
     const seq = ++planSeqRef.current;
     planAbortRef.current?.abort();

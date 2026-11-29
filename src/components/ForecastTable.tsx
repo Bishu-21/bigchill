@@ -9,6 +9,7 @@ import {
   getUsAqiSeverity,
   type AqiSeverity,
 } from "./aqi";
+import { useLocale } from "./locale";
 
 const SEVERITY_CLASS: Record<AqiSeverity, string> = {
   good: styles.aqiGood ?? "",
@@ -21,34 +22,34 @@ const SEVERITY_CLASS: Record<AqiSeverity, string> = {
 };
 
 export function ForecastTable({ forecast }: { forecast: Forecast | null }) {
+  const { t } = useLocale();
   if (!forecast) return null;
 
   return (
     <section className={styles.card} aria-labelledby="forecast-heading">
       <h2 id="forecast-heading" className={styles.sectionHeading}>
-        Hourly outdoor forecast · {formatCityName(forecast.city)}
+        {t("forecastHeading")} · {formatCityName(forecast.city)}
       </h2>
 
       <p className={`${styles.subtitle} ${styles.gapAfter}`}>
-        Timezone: {forecast.timezone} · Source: {forecast.attribution} ·
-        Retrieved: {formatRetrievedAt(forecast.retrievedAt)}. Values are modeled
-        regional outdoor conditions; US AQI is shown explicitly alongside PM2.5
-        (µg/m³).
+        {forecast.timezone} · {t("source")} {forecast.attribution} ·{" "}
+        {t("retrieved")} {formatRetrievedAt(forecast.retrievedAt)}.{" "}
+        {t("forecastIntro")}
       </p>
 
       {forecast.hours.length === 0 ? (
-        <p className={styles.reasonText}>
-          No hourly forecast rows are currently available.
-        </p>
+        <p className={styles.reasonText}>{t("noHourlyRows")}</p>
       ) : (
         <div className={styles.tableWrap}>
           <table className={styles.table}>
             <thead>
               <tr>
-                <th scope="col">Time ({forecast.timezone})</th>
-                <th scope="col">PM2.5 (µg/m³)</th>
-                <th scope="col">US AQI</th>
-                <th scope="col">US AQI Category</th>
+                <th scope="col">
+                  {t("colTime")} ({forecast.timezone})
+                </th>
+                <th scope="col">{t("colPm")}</th>
+                <th scope="col">{t("colAqi")}</th>
+                <th scope="col">{t("colCategory")}</th>
               </tr>
             </thead>
             <tbody>
@@ -61,12 +62,12 @@ export function ForecastTable({ forecast }: { forecast: Forecast | null }) {
                     <td>
                       {hour.pm25 !== null
                         ? `${hour.pm25} µg/m³`
-                        : "Unavailable"}
+                        : t("unavailable")}
                     </td>
                     <td>
                       {hour.usAqi !== null
                         ? `${hour.usAqi} US AQI`
-                        : "Unavailable"}
+                        : t("unavailable")}
                     </td>
                     <td>
                       <span

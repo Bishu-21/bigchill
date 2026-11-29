@@ -4,7 +4,7 @@ The planner is operable without a pointer and the results are available as text.
 
 - **Skip link.** The first control is “Skip to main content”, and it points at `#main-content`.
 - **Name and role.** City, audience, forecast source, locks, and the generate button have visible labels. The nav has `aria-label="Planner sections"`.
-- **Status.** Forecast errors and plan errors use `role="alert"`. Plan updates go through an `aria-live="polite"` region.
+- **Status.** Forecast errors and plan errors use `role="alert"`. Plan updates go through an `aria-live="polite"` region. The copy confirmation is a separate `role="status"` next to the button, not nested inside it.
 - **Text with the number.** The outlook prints PM2.5 in µg/m³ and the US AQI category in words beside the figure.
 - **Focus.** Buttons, links, inputs, and selects show a 3 px focus outline.
 - **Reflow.** Playwright sets a 320 px width for the school print view and checks keyboard use at a larger root size (`tests/ui/bigchill.spec.ts`).
