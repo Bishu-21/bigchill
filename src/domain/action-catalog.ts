@@ -69,6 +69,19 @@ export const INDOOR_CATALOG: readonly CatalogEntry[] = [
     sources: [SCHOOL_ACTIVITY, INDOOR_PM],
   },
   {
+    id: "indoor-avoid-smoke",
+    title: "Skip candles, incense, frying, and smoking indoors",
+    appliesWhen:
+      "This zero-cost step needs no equipment and no purchase. It still applies when the hourly forecast is missing or stale. Do not burn candles or incense, smoke, or fry in a closed room while outdoor particle pollution is high.",
+    impact:
+      "Skipping indoor smoke and frying removes a source the household controls. This plan has no measurement for your rooms, so it does not state an indoor concentration.",
+    reasonId: "zero-cost-indoor",
+    minimumBudgetInr: 0,
+    requires: [],
+    measurement: null,
+    sources: [INDOOR_PM],
+  },
+  {
     id: "indoor-consider-purifier",
     title: "Consider a portable air cleaner if the price fits",
     appliesWhen:

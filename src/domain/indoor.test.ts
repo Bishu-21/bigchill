@@ -17,7 +17,10 @@ function input(patch: Partial<PlanInput> = {}): PlanInput {
 describe("indoor selection", () => {
   it("uses the zero-cost step when the budget is zero and equipment is absent", () => {
     const actions = selectIndoorActions(input());
-    expect(actions.map((action) => action.id)).toEqual(["indoor-close-windows"]);
+    expect(actions.map((action) => action.id)).toEqual([
+      "indoor-close-windows",
+      "indoor-avoid-smoke",
+    ]);
     expect(actions[0]?.impact.unit).toBeUndefined();
     expect(actions[0]?.impact.description).not.toMatch(/\d+(\.\d+)?\s*µg/);
     expect(actions[0]?.reasons[0]?.text).toMatch(/0 INR/);
@@ -25,13 +28,20 @@ describe("indoor selection", () => {
 
   it("does not treat a positive budget as zero and still keeps a zero-cost step", () => {
     const actions = selectIndoorActions(input({ budgetInr: 2500 }));
-    expect(actions.map((action) => action.id)).toEqual(["indoor-close-windows", "indoor-consider-purifier"]);
+    expect(actions.map((action) => action.id)).toEqual([
+      "indoor-close-windows",
+      "indoor-avoid-smoke",
+      "indoor-consider-purifier",
+    ]);
     expect(actions[0]?.reasons[0]?.text).not.toMatch(/budget is 0 INR/);
   });
 
   it("matches a purifier the household already has even when the budget is zero", () => {
     const actions = selectIndoorActions(input({ equipment: ["purifier"], budgetInr: 0 }));
-    expect(actions.map((action) => action.id)).toEqual(["indoor-use-purifier"]);
+    expect(actions.map((action) => action.id)).toEqual([
+      "indoor-use-purifier",
+      "indoor-avoid-smoke",
+    ]);
   });
 
   it("uses an exhaust fan only when it is listed and a purifier is not", () => {

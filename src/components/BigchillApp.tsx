@@ -8,9 +8,19 @@ import { PlanComparison } from "./PlanComparison";
 import { PlannerControls } from "./PlannerControls";
 import { SchoolAdvisoryPrint } from "./SchoolAdvisoryPrint";
 
+import { LocaleProvider, useLocale } from "./locale";
 import { usePlanner } from "./usePlanner";
 
 export function BigchillApp() {
+  return (
+    <LocaleProvider>
+      <AppBody />
+    </LocaleProvider>
+  );
+}
+
+function AppBody() {
+  const { lang, setLang, t } = useLocale();
   const {
     input,
     mode,
@@ -75,17 +85,33 @@ export function BigchillApp() {
                 </button>
               )}
             </div>
-            <h1 className={styles.title}>
-              {input.audience === "school"
-                ? "How can this school community navigate today’s smog?"
-                : "How can this family navigate today’s smog?"}
-            </h1>
+            <div className={styles.headerTop}>
+              <h1 className={styles.title}>
+                {input.audience === "school"
+                  ? t("schoolTitle")
+                  : t("familyTitle")}
+              </h1>
+              <div role="group" aria-label="Language">
+                <button
+                  type="button"
+                  className={styles.buttonSecondary}
+                  aria-pressed={lang === "en"}
+                  onClick={() => setLang("en")}
+                >
+                  English
+                </button>
+                <button
+                  type="button"
+                  className={styles.buttonSecondary}
+                  aria-pressed={lang === "hi"}
+                  onClick={() => setLang("hi")}
+                >
+                  हिन्दी
+                </button>
+              </div>
+            </div>
             <p className={styles.subtitle}>
-              Low-emission daily routines, indoor air-quality actions, and
-              sustainable alternatives for {formatCityName(input.city)}, fitted
-              to this household’s commitments, equipment, budget, and transport.
-              Each result states the direct impact. A lower outdoor hour is not
-              a claim that the hour is safe.
+              {t("subtitle")} {formatCityName(input.city)}. {t("languageNote")}
             </p>
           </header>
 
@@ -170,7 +196,7 @@ export function BigchillApp() {
               />
             ) : (
               <>
-                <ForecastSummary forecast={forecast} />
+                <ForecastSummary forecast={forecast} plan={plan} />
                 <div className={styles.workspace}>
                   <PlannerControls
                     input={input}

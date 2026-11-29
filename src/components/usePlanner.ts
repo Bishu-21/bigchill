@@ -11,6 +11,7 @@ import {
   delhiSampleInput,
 } from "@/src/fixtures/delhi-sample";
 import { buildPresetInput, cloneInput, formatCityName } from "./aqi";
+import { dateLiveRoutines } from "./livePlanningDate";
 import { buildSampleFallbackPlan } from "./sampleFallback";
 import { type PlanMode } from "./PlannerControls";
 
@@ -139,58 +140,55 @@ export function usePlanner() {
     };
   }, [mode, input.city]);
 
-  const generatePlan = useCallback(
-    async (targetInput: PlanInput, targetMode: PlanMode) => {
-      const seq = ++planSeqRef.current;
-      planAbortRef.current?.abort();
-      const controller = new AbortController();
-      planAbortRef.current = controller;
+  const generatePlan = useCallback(async (draft: PlanInput, mode: PlanMode) => {
+    const seq = ++planSeqRef.current;
+    planAbortRef.current?.abort();
+    const controller = new AbortController();
+    planAbortRef.current = controller;
 
-      setIsGenerating(true);
-      setPlanError(null);
-      setAnnouncement("Generating plan...");
+    setIsGenerating(true);
+    setPlanError(null);
+    setAnnouncement("Generating plan...");
 
-      try {
-        const res = await fetch("/api/plan", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ input: targetInput, mode: targetMode }),
-          signal: controller.signal,
-        });
+    try {
+      const input = mode === "live" ? dateLiveRoutines(draft) : draft;
+      const res = await fetch("/api/plan", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ input, mode: mode }),
+        signal: controller.signal,
+      });
 
-        const usedSampleFallback =
-          res.status === 404 && targetMode === "sample";
-        if (!usedSampleFallback && !res.ok) {
-          throw await planResponseError(res);
-        }
-
-        const data = usedSampleFallback
-          ? buildSampleFallbackPlan(targetInput, delhiSampleForecast)
-          : ((await res.json()) as PlanResponse);
-        if (seq !== planSeqRef.current) return;
-
-        setForecast(data.forecast);
-        setPlan(data.plan);
-        setGeneration(data.generation);
-        setLastGeneratedInput(cloneInput(targetInput));
-        setIsDirty(false);
-        setIsGenerating(false);
-        setAnnouncement(
-          usedSampleFallback
-            ? "Sample day plan updated using rules-based planner."
-            : `Plan updated (${data.generation === "ai" ? "AI-assisted" : "Rules-based"}) for ${formatCityName(data.forecast.city)}.`,
-        );
-      } catch (err) {
-        if (controller.signal.aborted || seq !== planSeqRef.current) return;
-        const message =
-          err instanceof Error ? err.message : "Could not generate plan.";
-        setIsGenerating(false);
-        setPlanError(message);
-        setAnnouncement(`Plan generation failed: ${message}`);
+      const usedSampleFallback = res.status === 404 && mode === "sample";
+      if (!usedSampleFallback && !res.ok) {
+        throw await planResponseError(res);
       }
-    },
-    [],
-  );
+
+      const data = usedSampleFallback
+        ? buildSampleFallbackPlan(draft, delhiSampleForecast)
+        : ((await res.json()) as PlanResponse);
+      if (seq !== planSeqRef.current) return;
+
+      setForecast(data.forecast);
+      setPlan(data.plan);
+      setGeneration(data.generation);
+      setLastGeneratedInput(cloneInput(input));
+      setIsDirty(false);
+      setIsGenerating(false);
+      setAnnouncement(
+        usedSampleFallback
+          ? "Sample day plan updated using rules-based planner."
+          : `Plan updated (${data.generation === "ai" ? "AI-assisted" : "Rules-based"}) for ${formatCityName(data.forecast.city)}.`,
+      );
+    } catch (err) {
+      if (controller.signal.aborted || seq !== planSeqRef.current) return;
+      const message =
+        err instanceof Error ? err.message : "Could not generate plan.";
+      setIsGenerating(false);
+      setPlanError(message);
+      setAnnouncement(`Plan generation failed: ${message}`);
+    }
+  }, []);
 
   const markDirty = useCallback(() => {
     if (plan !== null) {

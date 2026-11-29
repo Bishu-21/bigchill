@@ -4,7 +4,11 @@ import { INDOOR_CATALOG } from "./action-catalog";
 describe("indoor action catalog", () => {
   it("keeps a public source, the conditions, and no invented measurement", () => {
     const zeroCost = INDOOR_CATALOG.filter((entry) => entry.minimumBudgetInr === 0 && entry.requires.length === 0);
-    expect(zeroCost.map((entry) => entry.id)).toEqual(["indoor-close-windows", "indoor-school-indoors"]);
+    expect(zeroCost.map((entry) => entry.id)).toEqual([
+      "indoor-close-windows",
+      "indoor-school-indoors",
+      "indoor-avoid-smoke",
+    ]);
     for (const entry of INDOOR_CATALOG) {
       expect(entry.appliesWhen.length).toBeGreaterThan(0);
       expect(entry.measurement).toBeNull();

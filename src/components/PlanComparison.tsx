@@ -1,7 +1,9 @@
-import React from "react";
+import { useState } from "react";
 import styles from "@/app/bigchill.module.css";
-import type { Action, Forecast, Plan, PlanInput } from "@/src/domain/types";
+import type { Forecast, Plan, PlanInput } from "@/src/domain/types";
+import { ActionCard } from "./ActionCard";
 import { formatCityName, formatRetrievedAt, formatTime } from "./aqi";
+import { useLocale } from "./locale";
 
 interface PlanComparisonProps {
   forecast: Forecast | null;
@@ -13,59 +15,6 @@ interface PlanComparisonProps {
   onRegenerate: () => void;
 }
 
-function getReasonText(action: Action): string {
-  const match = action.reasons.find((r) => r.id === action.selectedReasonId);
-  return (
-    match?.text ??
-    action.reasons[0]?.text ??
-    "Selected based on your current constraints."
-  );
-}
-
-function ActionCard({ action }: { action: Action }) {
-  const hasTimes = Boolean(action.originalStart || action.proposedStart);
-  const orig = formatTime(action.originalStart);
-  const prop = formatTime(action.proposedStart);
-  const unchanged = hasTimes && orig === prop;
-
-  return (
-    <article className={styles.actionCard}>
-      <h4 className={styles.actionTitle}>{action.title}</h4>
-
-      {hasTimes && (
-        <div className={styles.timeShift} aria-label="Schedule comparison">
-          <span>Original: {orig}</span>
-          <span aria-hidden="true">→</span>
-          <span>{unchanged ? `Stays at ${prop}` : `Proposed: ${prop}`}</span>
-        </div>
-      )}
-
-      <div className={styles.impactBox}>
-        Direct impact: {action.impact.description}
-        {action.impact.value != null &&
-        action.impact.unit &&
-        !action.impact.description.includes(String(action.impact.value))
-          ? ` (${action.impact.value} ${action.impact.unit})`
-          : ""}
-      </div>
-
-      <p className={styles.reasonText}>{getReasonText(action)}</p>
-
-      {action.sources.length > 0 && (
-        <ul className={styles.sourceList}>
-          {action.sources.map((src) => (
-            <li key={src.url}>
-              <a href={src.url} target="_blank" rel="noreferrer">
-                {src.title}
-              </a>
-            </li>
-          ))}
-        </ul>
-      )}
-    </article>
-  );
-}
-
 export function PlanComparison({
   forecast,
   plan,
@@ -75,6 +24,8 @@ export function PlanComparison({
   isGenerating,
   onRegenerate,
 }: PlanComparisonProps) {
+  const { t } = useLocale();
+  const [copied, setCopied] = useState(false);
   if (!plan || !forecast) {
     return (
       <section
@@ -176,13 +127,40 @@ export function PlanComparison({
           Forecast: {forecastLabel} · {freshnessLabel}
         </span>
         <span className={styles.statusPill}>Plan: {generationLabel}</span>
-        <span className={styles.statusPill}>Timezone: {forecast.timezone}</span>
+        <span className={styles.statusPill}>
+          {lastGeneratedInput?.routines[0]?.originalStart.slice(0, 10)} ·{" "}
+          {forecast.timezone}
+        </span>
         <span className={styles.statusPill}>
           Retrieved: {formatRetrievedAt(forecast.retrievedAt)}
         </span>
         <span className={styles.statusPill}>
           Source: {forecast.attribution}
         </span>
+      </div>
+
+      <p className={styles.reasonText}>
+        {generation === "ai" ? t("aiNote") : t("rulesNote")}
+      </p>
+      <div className={styles.actionsBar}>
+        <button
+          type="button"
+          className={styles.buttonSecondary}
+          onClick={() => {
+            const text = [
+              `${formatCityName(forecast.city)} · ${forecast.attribution}`,
+              t("cityFact"),
+              ...plan.actions.map(
+                (action) => `${action.title}. ${action.impact.description}`,
+              ),
+            ].join("\n");
+            void navigator.clipboard.writeText(text).then(() => {
+              setCopied(true);
+            });
+          }}
+        >
+          {copied ? t("copied") : t("copyGroup")}
+        </button>
       </div>
 
       {forecast.freshness === "stale" && (

@@ -64,9 +64,9 @@ export function PlannerOptions({
   };
 
   return (
-    <details className={styles.details}>
+    <details className={styles.details} open>
       <summary className={styles.summary}>
-        Optional household details (budget, equipment, transport, custom
+        Household lifestyle (budget, equipment, transport, distances, custom
         windows)
       </summary>
 

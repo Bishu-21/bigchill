@@ -12,7 +12,10 @@ export function selectIndoorActions(input: PlanInput): Action[] {
       : input.audience === "school"
         ? "indoor-school-indoors"
         : "indoor-close-windows";
-  const actions = [toAction(primary, budgetSentence(budget, primary))];
+  const actions = [
+    toAction(primary, budgetSentence(budget, primary)),
+    toAction("indoor-avoid-smoke", budgetSentence(budget, "indoor-avoid-smoke")),
+  ];
   const purchase = catalogEntry("indoor-consider-purifier");
   if (!hasPurifier && budget >= purchase.minimumBudgetInr) {
     actions.push(toAction(purchase.id, budgetSentence(budget, purchase.id)));
