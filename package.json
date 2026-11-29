@@ -11,7 +11,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
-    "format:check": "prettier --check src/server src/domain/types.ts src/fixtures app/api app/layout.tsx tests/browser tests/*.test.ts scripts/measure.mjs *.config.*",
+    "format:check": "prettier --check src/server src/domain/types.ts src/fixtures src/components/BigchillApp.tsx src/components/PlannerControls.tsx src/components/PlannerOptions.tsx src/components/aqi.ts src/components/sampleFallback.ts src/components/usePlanner.ts app/api app/layout.tsx tests/browser tests/*.test.ts scripts/measure.mjs *.config.*",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:e2e": "playwright test"

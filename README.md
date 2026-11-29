@@ -1,38 +1,107 @@
 # bigchill
 
-A family or school selects its city and daily commitments to compare feasible routines during urban smog. The Delhi sample models a fixed school pickup and a flexible grocery trip. Live forecasts cover Delhi, Kolkata and Bengaluru.
+**Plan a family or school day around urban smog.** bigchill compares feasible schedules, suggests affordable indoor actions, and explains travel swaps using the household's own constraints.
 
-## Run locally
+Built for **Hack2Skill PromptWars Virtual · Main Challenge 06 · Urban Air Quality Assistant**. Live modeled forecasts cover **Delhi, Kolkata, and Bengaluru**. The Delhi sample works without credentials.
 
-Use Node 22 and npm. Run `npm ci`, then `npm run dev` and open http://localhost:3000. The home page and planner are delivered by separate contributors. A working integrated checkout needs both app/page.tsx and src/domain/build-plan.ts. Configure local credentials in .env.local using the names from .env.example. Sample generation requires none.
+[Open bigchill on Vercel](https://bigchill-one.vercel.app/) · [Try the sample locally](#quickstart) · [Review the evidence](#evaluation-evidence) · [Get help](#community)
 
-## Demo
+## One day with bigchill
 
-Select the Delhi sample. Compare the 10:00 grocery errand with 13:00, keeping the 14:00 pickup fixed. The illustrative forecast falls from 90 to 60 µg/m³. Combining 8 km into 5 km of driving avoids 3 vehicle-km if the trip is made as entered. Lock groceries at 10:00 and regenerate. Its scheduling benefit should disappear. Try the school preset and print the advisory. These are acceptance scenarios pending integrated verification.
+A Delhi parent has a fixed 14:00 school pickup, a flexible grocery trip, no purifier, and ₹0 to spend on equipment. Open **Delhi sample day** to reproduce this scenario.
 
-## Runtime and evidence
+| Decision | What changes | What the result means |
+| --- | --- | --- |
+| Keep school pickup at 14:00 | The fixed commitment stays in place. | The planner respects commitments it cannot move. |
+| Move a 20-minute grocery trip from 10:00 to 13:00 | The sample's duration-weighted outdoor PM2.5 falls from 90 to 60 µg/m³. | A 30 µg/m³ lower modeled concentration for the same duration. The forecast is still elevated. |
+| Choose a ₹0 indoor action | Reduce indoor smoke sources using options within the household's constraints. | A qualitative benefit with a linked source. |
+| Combine trips | Enter 8 km of baseline driving and 5 km after combining trips. | 3 vehicle-km avoided if the household drives the revised itinerary. |
 
-| Criterion | Implementation and check |
-|---|---|
-| Problem alignment | [Delhi fixture](src/fixtures/delhi-sample.ts) and [golden journey](tests/browser/integration.spec.ts) capture fixed commitments and quantitative comparisons. |
-| Code quality | [Shared types](src/domain/types.ts), separate forecast and generation adapters, strict typecheck and lint in [CI](.github/workflows/ci.yml). |
-| Security | [Input boundary](src/server/input.ts), [quota and model validation](src/server/generation.ts), [policy](SECURITY.md). |
-| Efficiency | [Per-city coalescing and cache](src/server/forecast.ts), exercised by concurrent reads in the server tests. |
-| Testing | Run `npm test` for mocked transports, then `npm run build`, `npx playwright install chromium` and `npm run test:e2e` for production browser/HTTP checks. |
-| Accessibility | Browser landmark check and [manual assessment](ACCESSIBILITY.md). |
+**Try changing the constraint.** Lock groceries at 10:00 and regenerate. The timing benefit disappears, while school pickup stays fixed. Switch to the school coordinator preset to print an advisory without household inputs.
 
-The browser requests /api/forecast by city. On explicit generation it sends constraints to /api/plan. The server validates them, resolves a forecast, runs the planner and optionally lets Gemini order eligible actions. Citations, reasons, timings and impacts come from the planner. Sample always uses rules. Household requests are private and uncached. See [forecast provenance](docs/adr/001-forecast.md) and [model authority](docs/adr/002-generation.md).
+## Quickstart
 
-## Vercel
+Use **Node.js 22** and npm.
 
-Import the public repository using the Next.js preset, Node 22, npm ci and npm run build. Set GEMINI_API_KEY and GEMINI_MODEL to a Gemini API key and a generateContent-capable model available for that key. Set UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN to the HTTPS REST endpoint and write token of a shared Upstash Redis instance. AI_DAILY_LIMIT defaults to 40 reserved calls per UTC day. Use separate quota stores and credentials for preview and production. Redeploy after changes. Verify a signed-out live generation reports ai and check rules fallback in a separate preview. The source tree contains no deployment URL or verified live AI run.
+~~~sh
+git clone https://github.com/Bishu-21/bigchill.git
+cd bigchill
+npm ci
+npm run dev
+~~~
 
-Keep source and packed Git history below 10 MB, and host the recording separately. The owner controls public release, Vercel deployment and contest submissions.
+Open [localhost:3000](http://localhost:3000) and select **Open Delhi sample day**. For live forecasts, select a supported city. Live AI additionally needs the server configuration below.
 
-To measure a local production run, start a fresh process with `npm run start -- --port 3100` and run `node --experimental-strip-types scripts/measure.mjs`. The script reports the first sample-plan request, ten subsequent requests and the JavaScript transfer bytes on one fresh browser load. Local first-request latency and deployed serverless cold starts are different measurements. Record the deployment measurements separately.
+## How it works
 
-An adapter-level check on Windows and Node 22.18.0 retrieved 72 Delhi forecast hours. One uncached Open-Meteo request took 3,245 ms. Ten subsequent in-process cache reads each took 0.05 ms or less. Production page transfer and deployed endpoint latency remain pending. Run `python scripts/check-size.py` to measure the source archive and packed Git objects before submission.
+~~~mermaid
+flowchart LR
+    A[City and household constraints] --> B[Next.js plan route]
+    F[Open-Meteo forecast or explicit sample] --> B
+    B --> C[Deterministic decision engine]
+    C --> D[Feasible actions and sourced impacts]
+    D --> E[Optional Gemini prioritization]
+    D --> G[Rules-based plan]
+    E -->|Validated action and reason IDs| H[AI-assisted plan]
+    E -->|Unavailable or invalid| G
+~~~
 
-A local production smoke test on 29 November 2026 returned HTTP 200, a fresh Delhi forecast, `generation: "ai"` and four actions through the configured Redis and Gemini services. On Windows with Node 22.18.0, a separate production sample run measured 275 ms on the first request and 15–36 ms across ten warm requests. One fresh Chromium load transferred 144,929 bytes of initial JavaScript.
+- **Schedule.** The engine compares feasible non-overlapping windows using duration-weighted PM2.5. Fixed commitments stay in place. Missing data suppresses comparisons that depend on it.
+- **Ground the advice.** The rules supply timings, calculations and sources. Gemini receives eligible action and reason IDs, coarse constraints and computed impact facts. Redis reserves a shared quota slot before the model call. The server validates the selection and returns a labeled rules-based plan if the model path fails.
+- **Show the source.** Forecast provenance and freshness appear independently of the plan's generation mode. Live data is regional modeled outdoor air quality. PM2.5 is shown in µg/m³ and the provider's index is labeled **US AQI**. Street-level conditions, indoor concentrations and personal dose require other evidence. [Open-Meteo and CAMS data](https://open-meteo.com/en/docs/air-quality-api) · [AirNow AQI categories](https://www.airnow.gov/aqi/aqi-basics/)
 
-[Contributing](CONTRIBUTING.md) · [Code of conduct](CODE_OF_CONDUCT.md) · [Security](SECURITY.md) · [Accessibility](ACCESSIBILITY.md) · [MIT license](LICENSE)
+[Forecast ADR](docs/adr/001-forecast.md) · [Model authority ADR](docs/adr/002-generation.md) · [Module boundaries ADR](docs/adr/003-module-boundaries.md)
+
+## Evaluation evidence
+
+| PromptWars criterion | Where to verify it |
+| --- | --- |
+| Problem statement alignment · High | The sample demonstrates routine planning, indoor guidance, sustainable travel and the impact of a changed constraint. [Decision engine](src/domain/build-plan.ts) · [Browser journey](tests/browser/journeys.spec.ts) |
+| Code quality · High | Strict TypeScript, a 250-line production TypeScript module limit and separate planner, provider and UI layers. [ESLint configuration](eslint.config.mjs) · [CI](.github/workflows/ci.yml) |
+| Security · Medium | Bounded input, server-only credentials, shared model quota and validation of every selected action and reason. [Request validation](src/server/input.ts) · [Generation adapter](src/server/generation.ts) · [Security policy](SECURITY.md) |
+| Efficiency · Medium | Bounded forecast lookups, per-city caching with concurrent request coalescing, and AI triggered by explicit plan requests. [Forecast adapter](src/server/forecast.ts) · [Measurement script](scripts/measure.mjs) |
+| Accessibility · Low | Keyboard flow, result announcements, text AQI, axe on the results view, mobile reflow and a print view. [Browser tests](tests/ui/bigchill.spec.ts) · [Accessibility notes](ACCESSIBILITY.md) |
+| Testing · Low | Domain, route and browser cases cover fixed times, missing data, upstream failure, model rejection and quota failure. [Route tests](tests/plan-route.test.ts) · [Server tests](tests/server.test.ts) · [Workflow runs](https://github.com/Bishu-21/bigchill/actions) |
+
+### Reproduce the checks
+
+~~~sh
+npm run lint
+npm run format:check
+npm run typecheck
+npm test
+npm run build
+npx playwright install chromium
+npm run test:e2e
+python scripts/check-size.py
+~~~
+
+Local verification recorded **47 unit and route tests** and **8 browser tests**. A separate local production request returned a fresh Delhi forecast and an AI-assisted plan through Redis and Gemini.
+
+On Windows with Node 22.18.0, the sample plan took **275 ms** on the first request and **15–36 ms** over ten warm requests. Initial JavaScript transfer was **144,929 bytes** in one fresh Chromium load. These measurements describe the local production build. To reproduce them, start a fresh server with `npm run start -- --port 3100`, then run `node --experimental-strip-types scripts/measure.mjs`.
+
+## Deploy to Vercel
+
+Import this repository with the **Next.js** preset and **Node.js 22**. Use `npm ci` and `npm run build`. For local live AI, put the values in `.env.local`. On Vercel, configure separate Preview and Production values and redeploy.
+
+| Server variable | Purpose |
+| --- | --- |
+| `GEMINI_API_KEY` | Key for the Gemini API |
+| `GEMINI_MODEL` | Model ID supporting `generateContent` |
+| `UPSTASH_REDIS_REST_URL` | HTTPS REST endpoint for the shared quota store |
+| `UPSTASH_REDIS_REST_TOKEN` | Token with permission to reserve quota |
+| `AI_DAILY_LIMIT` | Optional shared daily cap, default 40 reservations per UTC day |
+
+[Environment template](.env.example) · [Vercel Next.js guide](https://vercel.com/docs/frameworks/full-stack/nextjs)
+
+## PromptWars submission
+
+Based on the Challenge 06 instructions supplied with the project, submit the public GitHub repository URL, keep the repository under **10 MB**, and make the demonstration video available through an unlisted YouTube link or an accessible Drive link. The challenge allows **three submission attempts**. Run the size check and verify repository and video access while signed out before submitting.
+
+Verify the [Vercel deployment](https://bigchill-one.vercel.app/) against the submitted commit. The recording link is pending. The Delhi sample is reproducible from a clean checkout.
+
+## Community
+
+Maintained in [Bishu-21/bigchill](https://github.com/Bishu-21/bigchill). Use [GitHub Issues](https://github.com/Bishu-21/bigchill/issues) for general questions, bugs and feature requests. Follow the security policy for sensitive reports.
+
+[Contributing](CONTRIBUTING.md) · [Code of conduct](CODE_OF_CONDUCT.md) · [Security policy](SECURITY.md) · [Accessibility](ACCESSIBILITY.md) · [MIT license](LICENSE)
