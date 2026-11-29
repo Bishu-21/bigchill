@@ -1,5 +1,3 @@
-"use client";
-
 import React from "react";
 import styles from "@/app/bigchill.module.css";
 import type { Forecast } from "@/src/domain/types";

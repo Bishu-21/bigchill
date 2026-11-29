@@ -31,6 +31,19 @@ describe("request boundary", () => {
     expect(
       (await GET(new Request("https://test/api/forecast?city=x"))).status,
     ).toBe(400));
+  it("stops a burst from one address", async () => {
+    const call = () =>
+      GET(
+        new Request("https://test/api/forecast?city=nope", {
+          headers: { "x-forwarded-for": "203.0.113.44" },
+        }),
+      );
+    for (let i = 0; i < 30; i += 1) expect((await call()).status).toBe(400);
+    const blocked = await call();
+    expect(blocked.status).toBe(429);
+    expect(blocked.headers.get("retry-after")).toBe("60");
+    expect(await blocked.json()).toEqual({ error: "Too many requests" });
+  });
 });
 it("coalesces reads, preserves zero and null, distinguishes stale from expired", async () => {
   let clock = 0;
@@ -105,6 +118,20 @@ it.each([
     ).toBe(expected);
   },
 );
+it("does not call the model when the quota store is not Upstash HTTPS", async () => {
+  const transport = vi.fn<typeof fetch>();
+  expect(
+    (
+      await prioritize(
+        plan,
+        delhiSampleInput,
+        { ...env, UPSTASH_REDIS_REST_URL: "http://evil.example/redis" },
+        transport,
+      )
+    ).generation,
+  ).toBe("rules");
+  expect(transport).not.toHaveBeenCalled();
+});
 it.each([2, null])("fails closed on quota failure %s", async (result) => {
   const transport = vi
     .fn<typeof fetch>()

@@ -54,14 +54,16 @@ flowchart LR
 
 ## Evaluation evidence
 
-| PromptWars criterion | Where to verify it |
-| --- | --- |
-| Problem statement alignment · High | The sample demonstrates routine planning, indoor guidance, sustainable travel and the impact of a changed constraint. [Decision engine](src/domain/build-plan.ts) · [Browser journey](tests/browser/journeys.spec.ts) |
-| Code quality · High | Strict TypeScript, a 250-line production TypeScript module limit and separate planner, provider and UI layers. [ESLint configuration](eslint.config.mjs) · [CI](.github/workflows/ci.yml) |
-| Security · Medium | Bounded input, server-only credentials, shared model quota and validation of every selected action and reason. [Request validation](src/server/input.ts) · [Generation adapter](src/server/generation.ts) · [Security policy](SECURITY.md) |
-| Efficiency · Medium | Bounded forecast lookups, per-city caching with concurrent request coalescing, and AI triggered by explicit plan requests. [Forecast adapter](src/server/forecast.ts) · [Measurement script](scripts/measure.mjs) |
-| Accessibility · Low | Keyboard flow, result announcements, text AQI, axe on the results view, mobile reflow and a print view. [Browser tests](tests/ui/bigchill.spec.ts) · [Accessibility notes](ACCESSIBILITY.md) |
-| Testing · Low | Domain, route and browser cases cover fixed times, missing data, upstream failure, model rejection and quota failure. [Route tests](tests/plan-route.test.ts) · [Server tests](tests/server.test.ts) · [Workflow runs](https://github.com/Bishu-21/bigchill/actions) |
+Challenge 6 asks for a GenAI assistant that helps families and communities through severe winter smog. It must suggest low-emission daily routines, indoor air-quality actions, and sustainable alternatives tailored to location and lifestyle, and it must explain the direct impact of each choice. The full trace is in [EVALUATION.md](EVALUATION.md).
+
+| Criterion | Weight | Evidence |
+| --- | --- | --- |
+| Problem alignment | High | Delhi, Kolkata, Bengaluru. Family and school community. Fixed 14:00 pickup stays. Flexible groceries move from 90 to 60 µg/m³ (30 lower) and the page says a lower hour is not safe. Zero-cost indoor action. 8 km to 5 km is 3 vehicle-km. Gemini reorders only those actions. [build-plan.ts](src/domain/build-plan.ts) |
+| Code quality | High | Strict TypeScript, ESLint, 250-line module cap, domain logic separated from network and UI. [eslint.config.mjs](eslint.config.mjs) |
+| Security | Medium | JSON-only body, 16,384 byte cap, Zod strict objects, 30 requests per minute, generic 500, keys only on the server, model output checked against known IDs. [input.ts](src/server/input.ts) · [limit.ts](src/server/limit.ts) · [SECURITY.md](SECURITY.md) |
+| Efficiency | Medium | Three-city cache, one shared fetch per city, 4.5 s provider timeout, model call only on plan request. [forecast.ts](src/server/forecast.ts) |
+| Testing | Low | `npm test`: 52 passed, 11 files (Vitest 4.1.12, local). Playwright covers the locked errand, axe, 320 px, and keyboard. [ci.yml](.github/workflows/ci.yml) |
+| Accessibility | Low | Skip link, names on controls, live status, text next to US AQI, visible focus, print view. [ACCESSIBILITY.md](ACCESSIBILITY.md) |
 
 ### Reproduce the checks
 
@@ -76,7 +78,7 @@ npm run test:e2e
 python scripts/check-size.py
 ~~~
 
-Local verification recorded **47 unit and route tests** and **8 browser tests**. A separate local production request returned a fresh Delhi forecast and an AI-assisted plan through Redis and Gemini.
+Local verification recorded **52 passed** across **11** Vitest files. Playwright covers **8** browser tests in `tests/ui` and `tests/browser`. A separate local production request returned a fresh Delhi forecast and an AI-assisted plan through Redis and Gemini.
 
 On Windows with Node 22.18.0, the sample plan took **275 ms** on the first request and **15–36 ms** over ten warm requests. Initial JavaScript transfer was **144,929 bytes** in one fresh Chromium load. These measurements describe the local production build. To reproduce them, start a fresh server with `npm run start -- --port 3100`, then run `node --experimental-strip-types scripts/measure.mjs`.
 

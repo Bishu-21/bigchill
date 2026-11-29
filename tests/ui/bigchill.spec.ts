@@ -29,10 +29,20 @@ test.describe("bigchill UI", () => {
               title: "School pickup (Fixed)",
               originalStart: "2026-11-29T14:00",
               proposedStart: "2026-11-29T14:00",
-              impact: { description: "Fixed at 14:00 (88 µg/m³ forecast PM2.5); cannot be moved." },
-              reasons: [{ id: "fixed", text: "Fixed commitment stays at 14:00." }],
+              impact: {
+                description:
+                  "Fixed at 14:00 (88 µg/m³ forecast PM2.5); cannot be moved.",
+              },
+              reasons: [
+                { id: "fixed", text: "Fixed commitment stays at 14:00." },
+              ],
               selectedReasonId: "fixed",
-              sources: [{ title: "Open-Meteo", url: "https://open-meteo.com/en/docs/air-quality-api" }],
+              sources: [
+                {
+                  title: "Open-Meteo",
+                  url: "https://open-meteo.com/en/docs/air-quality-api",
+                },
+              ],
             },
             locked
               ? {
@@ -42,13 +52,19 @@ test.describe("bigchill UI", () => {
                   originalStart: "2026-11-29T10:00",
                   proposedStart: "2026-11-29T10:00",
                   impact: {
-                    description: "Locked at 10:00; rescheduling benefit removed (0 µg/m³ change).",
+                    description:
+                      "Locked at 10:00; rescheduling benefit removed (0 µg/m³ change).",
                     value: 0,
                     unit: "µg/m³",
                   },
                   reasons: [{ id: "locked", text: "Locked by user at 10:00." }],
                   selectedReasonId: "locked",
-                  sources: [{ title: "Open-Meteo", url: "https://open-meteo.com/en/docs/air-quality-api" }],
+                  sources: [
+                    {
+                      title: "Open-Meteo",
+                      url: "https://open-meteo.com/en/docs/air-quality-api",
+                    },
+                  ],
                 }
               : {
                   id: "routine-groceries",
@@ -69,14 +85,28 @@ test.describe("bigchill UI", () => {
                     },
                   ],
                   selectedReasonId: "lower",
-                  sources: [{ title: "Open-Meteo", url: "https://open-meteo.com/en/docs/air-quality-api" }],
+                  sources: [
+                    {
+                      title: "Open-Meteo",
+                      url: "https://open-meteo.com/en/docs/air-quality-api",
+                    },
+                  ],
                 },
             {
               id: "indoor-1",
               category: "indoor",
-              title: "Close windows during peak outdoor hours and damp-mop floors",
-              impact: { description: "Qualitative indoor exposure reduction without new equipment." },
-              reasons: [{ id: "budget", text: "Fits ₹0 budget and no-purifier household." }],
+              title:
+                "Close windows during peak outdoor hours and damp-mop floors",
+              impact: {
+                description:
+                  "Qualitative indoor exposure reduction without new equipment.",
+              },
+              reasons: [
+                {
+                  id: "budget",
+                  text: "Fits ₹0 budget and no-purifier household.",
+                },
+              ],
               selectedReasonId: "budget",
               sources: [{ title: "WHO", url: "https://www.who.int" }],
             },
@@ -84,8 +114,17 @@ test.describe("bigchill UI", () => {
               id: "swap-1",
               category: "swap",
               title: "Combine errands into one trip",
-              impact: { description: "Avoids 3 vehicle-km.", value: 3, unit: "vehicle-km" },
-              reasons: [{ id: "car", text: "Reduces driving distance from 8 km to 5 km." }],
+              impact: {
+                description: "Avoids 3 vehicle-km.",
+                value: 3,
+                unit: "vehicle-km",
+              },
+              reasons: [
+                {
+                  id: "car",
+                  text: "Reduces driving distance from 8 km to 5 km.",
+                },
+              ],
               selectedReasonId: "car",
               sources: [{ title: "UNEP", url: "https://www.unep.org" }],
             },
@@ -96,17 +135,29 @@ test.describe("bigchill UI", () => {
     });
 
     await page.goto("/");
-    await expect(page.getByRole("heading", { name: "What can my family change today?" })).toBeVisible();
+    await expect(
+      page.getByRole("heading", {
+        name: "How can this family navigate today’s smog?",
+      }),
+    ).toBeVisible();
 
     await page.getByRole("button", { name: "Open Delhi sample day" }).click();
     await expect(page.getByText("Sample day active:")).toBeVisible();
 
     await expect(page.getByText("School pickup (Fixed)")).toBeVisible();
-    await expect(page.getByText("Stays at 14:00", { exact: true })).toBeVisible();
+    await expect(
+      page.getByText("Stays at 14:00", { exact: true }),
+    ).toBeVisible();
     await expect(page.getByText("Proposed: 13:00")).toBeVisible();
-    await expect(page.getByText(/30 µg\/m³ lower forecast concentration/)).toBeVisible();
-    await expect(page.getByRole("heading", { name: "2. Indoor actions" })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "3. Sustainable swaps" })).toBeVisible();
+    await expect(
+      page.getByText(/30 µg\/m³ lower forecast concentration/),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "2. Indoor air quality" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "3. Sustainable alternatives" }),
+    ).toBeVisible();
 
     // Lock groceries at 10:00
     await page.getByLabel(/Lock groceries at 10:00/).check();
@@ -114,8 +165,12 @@ test.describe("bigchill UI", () => {
 
     // Regenerate and verify rescheduling benefit disappears
     await page.getByRole("button", { name: "Regenerate plan" }).click();
-    await expect(page.getByText("Stays at 10:00", { exact: true })).toBeVisible();
-    await expect(page.getByText(/30 µg\/m³ lower forecast concentration/)).toHaveCount(0);
+    await expect(
+      page.getByText("Stays at 10:00", { exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByText(/30 µg\/m³ lower forecast concentration/),
+    ).toHaveCount(0);
 
     // Run axe accessibility check on results view
     const axeResults = await new AxeBuilder({ page }).analyze();
@@ -142,7 +197,10 @@ test.describe("bigchill UI", () => {
     await page.route("**/api/forecast**", async (route) => {
       forecastCalls += 1;
       if (forecastCalls === 1) {
-        await route.fulfill({ status: 500, json: { error: "Upstream timeout" } });
+        await route.fulfill({
+          status: 500,
+          json: { error: "Upstream timeout" },
+        });
         return;
       }
       await route.fulfill({ json: partialStaleForecast });
@@ -174,15 +232,21 @@ test.describe("bigchill UI", () => {
 
     await page.getByRole("button", { name: "Retry forecast" }).click();
     await expect(page.getByText("Unavailable").first()).toBeVisible();
-    await expect(page.getByText("Unhealthy for Sensitive Groups")).toBeVisible();
+    await expect(
+      page.getByRole("table").getByText("Unhealthy for Sensitive Groups"),
+    ).toBeVisible();
 
     await page.getByRole("button", { name: "Generate plan" }).click();
-    await expect(page.getByText("Forecast: Live Open-Meteo (Delhi) · Stale")).toBeVisible();
+    await expect(
+      page.getByText("Forecast: Live Open-Meteo (Delhi) · Stale"),
+    ).toBeVisible();
     await expect(page.getByText("Plan: Rules-based plan")).toBeVisible();
     await expect(page.getByText(/Stale forecast:/)).toBeVisible();
   });
 
-  test("prevents late response from overwriting a newer plan", async ({ page }) => {
+  test("prevents late response from overwriting a newer plan", async ({
+    page,
+  }) => {
     await page.route("**/api/forecast**", async (route) => {
       await route.fulfill({ json: delhiSampleForecast });
     });
@@ -203,7 +267,10 @@ test.describe("bigchill UI", () => {
               {
                 id: `action-${callNum}`,
                 category: "indoor",
-                title: callNum === 1 ? "STALE_FIRST_RESPONSE" : "FRESH_SECOND_RESPONSE",
+                title:
+                  callNum === 1
+                    ? "STALE_FIRST_RESPONSE"
+                    : "FRESH_SECOND_RESPONSE",
                 impact: { description: "Impact description" },
                 reasons: [{ id: "r", text: "Reason" }],
                 selectedReasonId: "r",
@@ -238,17 +305,25 @@ test.describe("bigchill UI", () => {
     await page.goto("/");
 
     const overflow = await page.evaluate(
-      () => document.documentElement.scrollWidth > document.documentElement.clientWidth
+      () =>
+        document.documentElement.scrollWidth >
+        document.documentElement.clientWidth,
     );
     expect(overflow).toBe(false);
 
-    await page.getByRole("button", { name: "School advisory print view" }).click();
-    await expect(page.getByRole("heading", { name: /School Air Quality Advisory/ })).toBeVisible();
+    await page
+      .getByRole("button", { name: "School advisory print view" })
+      .click();
+    await expect(
+      page.getByRole("heading", { name: /School Air Quality Advisory/ }),
+    ).toBeVisible();
     await expect(page.getByText("Budget for changes (INR)")).toHaveCount(0);
     await expect(page.getByText("HEPA air purifier")).toHaveCount(0);
   });
 
-  test("keyboard completion and 200% zoom reflow without horizontal overflow", async ({ page }) => {
+  test("keyboard completion and 200% zoom reflow without horizontal overflow", async ({
+    page,
+  }) => {
     await page.route("**/api/forecast**", async (route) => {
       await route.fulfill({ json: delhiSampleForecast });
     });
@@ -265,12 +340,16 @@ test.describe("bigchill UI", () => {
       document.documentElement.style.fontSize = "200%";
     });
     const overflowAt200 = await page.evaluate(
-      () => document.documentElement.scrollWidth > document.documentElement.clientWidth
+      () =>
+        document.documentElement.scrollWidth >
+        document.documentElement.clientWidth,
     );
     expect(overflowAt200).toBe(false);
 
     // Complete sample journey via keyboard focus & activation
-    const openSampleBtn = page.getByRole("button", { name: "Open Delhi sample day" });
+    const openSampleBtn = page.getByRole("button", {
+      name: "Open Delhi sample day",
+    });
     await openSampleBtn.focus();
     await expect(openSampleBtn).toBeFocused();
     await page.keyboard.press("Enter");
@@ -287,6 +366,8 @@ test.describe("bigchill UI", () => {
     await regenBtn.focus();
     await expect(regenBtn).toBeFocused();
     await page.keyboard.press("Enter");
-    await expect(page.getByText("Stays at 10:00", { exact: true })).toBeVisible();
+    await expect(
+      page.getByText("Stays at 10:00", { exact: true }),
+    ).toBeVisible();
   });
 });

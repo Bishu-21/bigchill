@@ -1,8 +1,11 @@
-"use client";
-
 import React from "react";
 import styles from "@/app/bigchill.module.css";
-import { cities, type City, type PlanInput } from "@/src/domain/types";
+import {
+  cities,
+  type City,
+  type PlanInput,
+  type Routine,
+} from "@/src/domain/types";
 import { formatCityName, formatTime } from "./aqi";
 import { PlannerOptions } from "./PlannerOptions";
 
@@ -33,13 +36,22 @@ export function PlannerControls({
   onSubmit,
   onOpenPrintView,
 }: PlannerControlsProps) {
+  const updateRoutine = (id: string, patch: Partial<Routine>) => {
+    onInputChange({
+      ...input,
+      routines: input.routines.map((r) =>
+        r.id === id ? { ...r, ...patch } : r,
+      ),
+    });
+  };
+
   return (
     <section
       className={`${styles.card} ${styles.noPrint}`}
       aria-labelledby="planner-controls-heading"
     >
       <h2 id="planner-controls-heading" className={styles.sectionHeading}>
-        Your day &amp; constraints
+        Location and lifestyle
       </h2>
 
       <form
@@ -70,7 +82,7 @@ export function PlannerControls({
 
           <div className={styles.field}>
             <label htmlFor="audience-select" className={styles.label}>
-              Preset
+              Who it is for
             </label>
             <select
               id="audience-select"
@@ -81,7 +93,7 @@ export function PlannerControls({
               }
             >
               <option value="family">Family</option>
-              <option value="school">School coordinator</option>
+              <option value="school">School community</option>
             </select>
           </div>
 
@@ -99,6 +111,28 @@ export function PlannerControls({
               <option value="sample">Sample day (Delhi fixture)</option>
             </select>
           </div>
+        </div>
+
+        <div className={styles.actionsBar}>
+          <button
+            type="submit"
+            className={styles.buttonPrimary}
+            disabled={isGenerating}
+          >
+            {isGenerating
+              ? "Generating plan..."
+              : hasPlan
+                ? "Regenerate plan"
+                : "Generate plan"}
+          </button>
+
+          <button
+            type="button"
+            className={styles.buttonSecondary}
+            onClick={onOpenPrintView}
+          >
+            School advisory print view
+          </button>
         </div>
 
         <fieldset className={styles.fieldset}>
@@ -123,14 +157,7 @@ export function PlannerControls({
                       type="checkbox"
                       checked={routine.fixed}
                       onChange={(e) =>
-                        onInputChange({
-                          ...input,
-                          routines: input.routines.map((item) =>
-                            item.id === routine.id
-                              ? { ...item, fixed: e.target.checked }
-                              : item,
-                          ),
-                        })
+                        updateRoutine(routine.id, { fixed: e.target.checked })
                       }
                     />
                     <span>
@@ -146,28 +173,6 @@ export function PlannerControls({
         </fieldset>
 
         <PlannerOptions input={input} onInputChange={onInputChange} />
-
-        <div className={styles.actionsBar}>
-          <button
-            type="submit"
-            className={styles.buttonPrimary}
-            disabled={isGenerating}
-          >
-            {isGenerating
-              ? "Generating plan..."
-              : hasPlan
-                ? "Regenerate plan"
-                : "Generate plan"}
-          </button>
-
-          <button
-            type="button"
-            className={styles.buttonSecondary}
-            onClick={onOpenPrintView}
-          >
-            School advisory print view
-          </button>
-        </div>
       </form>
     </section>
   );
